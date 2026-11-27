@@ -1,1 +1,2090 @@
-1
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MilkCount Admin - మాస్టర్ కంట్రోల్ & సపోర్ట్ డాష్‌బోర్డ్</title>
+
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Phosphor Icons CDN -->
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<!-- Supabase JS Client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+* { -webkit-tap-highlight-color: transparent; }
+.hidden-force { display: none !important; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex justify-center selection:bg-indigo-100">
+
+<div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col shadow-2xl relative border-x border-slate-200">
+
+<!-- 1. ADMIN PIN LOCK SCREEN -->
+<section id="adminAuthSection" class="p-6 flex-1 flex flex-col justify-center items-center bg-white">
+  <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-indigo-600/25">
+    <i class="ph-fill ph-shield-star text-3xl text-amber-300"></i>
+  </div>
+  <h2 class="text-xl font-extrabold text-slate-900 text-center">MilkCount Admin</h2>
+  <p class="text-xs text-slate-500 mb-6 text-center">మాస్టర్ అనలిటిక్స్, యూజర్ & సపోర్ట్ టికెట్ కంట్రోల్</p>
+
+  <div class="w-full bg-slate-50 border border-slate-200 p-5 rounded-2xl space-y-3.5 shadow-xs">
+    <div>
+      <label class="text-xs font-bold text-slate-600 block mb-1 text-center">4-అంకెల Admin PIN నమోదు చేయండి</label>
+      <input type="password" id="adminPinInput" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full text-center tracking-widest text-lg py-2.5 bg-white border border-slate-300 rounded-xl font-black focus:outline-none focus:border-indigo-600">
+      <p class="text-[10px] text-slate-400 text-center mt-1">డిఫాల్ట్ Admin PIN: <strong>9999</strong> (లోపల మార్చుకోవచ్చు)</p>
+    </div>
+    <button onclick="handleAdminLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white py-3 rounded-xl font-bold text-sm shadow-md transition-all">
+      అన్‌లాక్ Admin Dashboard
+    </button>
+  </div>
+</section>
+
+<!-- 2. MAIN ADMIN DASHBOARD -->
+<div id="adminAppSection" class="hidden-force flex-1 flex flex-col">
+
+<!-- TOP HEADER -->
+<header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sticky top-0 z-30 shadow-md">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-amber-300">
+        <i class="ph-fill ph-shield-star text-2xl"></i>
+      </div>
+      <div>
+        <h1 class="text-base font-extrabold tracking-tight flex items-center gap-1.5">
+          MilkCount <span class="text-[10px] bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-bold">ADMIN</span>
+        </h1>
+        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+          <span class="text-[10px] text-emerald-300 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ఆటో-సింక్ ఆన్
+          </span>
+          <button onclick="changeAdminPinPrompt()" class="text-[10px] text-indigo-200 underline">PIN మార్పు</button>
+          <button onclick="logoutAdmin()" class="text-[10px] bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded text-white">లాగౌట్</button>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="refreshAdminData(true)" class="flex items-center gap-1 bg-white/10 hover:bg-white/20 active:scale-95 text-xs px-2.5 py-1.5 rounded-lg border border-white/15 font-bold">
+      <i id="adminSyncIcon" class="ph-bold ph-arrows-clockwise text-sm"></i>
+      <span>సింక్</span>
+    </button>
+  </div>
+
+  <!-- GLOBAL SHARE APP CONTROL BAR (PAUSE / RESUME) -->
+  <div class="mt-2.5 bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 text-[11px] font-bold">
+      <i class="ph-bold ph-share-network text-amber-300 text-sm"></i>
+      <span>Share App ఫీచర్:</span>
+      <span id="shareFeatureStatusBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30">Active</span>
+    </div>
+    <button id="toggleShareFeatureBtn" onclick="toggleGlobalSharePause()" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/30 active:scale-95">
+      Pause చేయి
+    </button>
+  </div>
+
+  <!-- LIVE KPI SUMMARY GRID: పైన 4 + కింద 4 -->
+  <div class="grid grid-cols-4 gap-1.5 mt-2.5">
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">ఓపెన్ టికెట్లు</span>
+      <span id="kpiOpenTickets" class="text-base font-black text-amber-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">వెండర్లు</span>
+      <span id="kpiTotalVendors" class="text-base font-black text-teal-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">కస్టమర్లు</span>
+      <span id="kpiTotalCustomers" class="text-base font-black text-sky-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">యాప్ వ్యూస్</span>
+      <span id="kpiTotalViews" class="text-base font-black text-white">0</span>
+    </div>
+
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">ఇన్‌స్టాల్స్ (PWA)</span>
+      <span id="kpiTotalInstalls" class="text-base font-black text-emerald-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">మొత్తం లాగిన్స్</span>
+      <span id="kpiTotalLogins" class="text-base font-black text-purple-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">On Hold (V/C)</span>
+      <span id="kpiTotalHold" class="text-base font-black text-rose-300">0</span>
+    </div>
+    <div class="bg-white/10 backdrop-blur-xs border border-white/10 rounded-xl p-2 text-center">
+      <span class="text-[8.5px] text-indigo-200 uppercase font-bold block leading-tight">పరిష్కృత టికెట్లు</span>
+      <span id="kpiResolvedTickets" class="text-base font-black text-lime-300">0</span>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN SCROLLABLE CONTENT -->
+<main class="flex-1 overflow-y-auto p-4 pb-24 space-y-4">
+
+<!-- TAB 1: SUPPORT TICKETS INBOX + QUICK REPLY TEMPLATES -->
+<div id="adminTabTickets" class="space-y-3">
+  <div class="flex items-center justify-between gap-1.5 flex-wrap">
+    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+      <i class="ph-fill ph-ticket text-amber-600 text-base"></i> సపోర్ట్ టికెట్లు (Support Inbox)
+    </h2>
+    <div class="flex gap-1 text-[10px] font-bold">
+      <button onclick="setTicketFilter('all')" id="tFilterAll" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white">అన్నీ</button>
+      <button onclick="setTicketFilter('Open')" id="tFilterOpen" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Open</button>
+      <button type="button" onclick="setTicketFilter('PendingReply')" id="tFilterPendingReply" class="px-2.5 py-1 rounded-full bg-white border border-amber-200 text-amber-800">Reply Pending</button>
+      <button onclick="setTicketFilter('Resolved')" id="tFilterResolved" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Resolved</button>
+    </div>
+  </div>
+
+  <div class="flex gap-1.5">
+    <div class="relative flex-1">
+      <i class="ph ph-magnifying-glass absolute left-2.5 top-2 text-slate-400 text-xs"></i>
+      <input type="text" id="adminTicketSearch" onkeyup="renderAdminTickets()" placeholder="టికెట్ కోడ్, పేరు లేదా ఫోన్..." class="w-full pl-8 pr-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-semibold focus:outline-none focus:border-indigo-600">
+    </div>
+    <select id="adminTicketRoleFilter" onchange="renderAdminTickets()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 focus:outline-none focus:border-indigo-600">
+      <option value="all">అన్ని రోల్స్</option>
+      <option value="customer">Customer</option>
+      <option value="vendor">Vendor</option>
+    </select>
+  </div>
+
+  <div id="adminTicketsList" class="space-y-2.5"></div>
+</div>
+
+<!-- TAB 2: VENDORS LIST, CUSTOMER DRILL-DOWN, SUBSCRIPTION, HOLD/UNBLOCK & CSV -->
+<div id="adminTabVendors" class="hidden-force space-y-3">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+      <i class="ph-fill ph-truck text-teal-700 text-base"></i> రిజిస్టర్డ్ వెండర్లు (<span id="vendorCountBadge">0</span>)
+    </h2>
+    <button onclick="exportAdminUsersCSV('vendors')" class="px-2.5 py-1 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-[10px] font-extrabold flex items-center gap-1 shadow-2xs active:scale-95">
+      <i class="ph-bold ph-download-simple text-xs"></i> CSV డౌన్‌లోడ్
+    </button>
+  </div>
+  <div class="relative">
+    <i class="ph ph-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+    <input type="text" id="adminVendorSearch" onkeyup="renderAdminVendors()" placeholder="వెండర్ పేరు లేదా ఫోన్ నంబర్ వెతకండి..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600">
+  </div>
+  <div class="flex gap-1.5 text-[10px] font-bold">
+    <button onclick="setVendorHoldFilter('all')" id="vFilterAll" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white">అన్నీ</button>
+    <button onclick="setVendorHoldFilter('active')" id="vFilterActive" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Active</button>
+    <button onclick="setVendorHoldFilter('hold')" id="vFilterHold" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">On Hold</button>
+  </div>
+  <div class="flex gap-1.5 text-[10px] font-bold flex-wrap" id="vendorSubFilterBar">
+  <button type="button" onclick="setVendorSubFilter('all')" id="vSubFilterAll" class="px-2.5 py-1 rounded-full bg-teal-700 text-white">Sub: అన్నీ</button>
+  <button type="button" onclick="setVendorSubFilter('active')" id="vSubFilterActive" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Active</button>
+  <button type="button" onclick="setVendorSubFilter('trial')" id="vSubFilterTrial" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Trial</button>
+  <button type="button" onclick="setVendorSubFilter('pending')" id="vSubFilterPending" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Pending</button>
+  <button type="button" onclick="setVendorSubFilter('expired')" id="vSubFilterExpired" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Expired</button>
+</div>
+
+<!-- Vendors ట్యాబ్ ఫిల్టర్ కింద -->
+<div class="flex items-center gap-1.5 flex-wrap">
+  <button type="button" onclick="bulkHoldFilteredUsers('vendors', true)"
+    class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold active:scale-95">
+    ⛔ ఫిల్టర్ చేసిన వెండర్లను Bulk Hold
+  </button>
+  <button type="button" onclick="bulkHoldFilteredUsers('vendors', false)"
+    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold active:scale-95">
+    ✅ Bulk Unblock
+  </button>
+</div>
+
+  <div id="adminVendorsList" class="space-y-2.5"></div>
+</div>
+
+<!-- TAB 3: CUSTOMERS LIST, SUBSCRIPTION, HOLD/UNBLOCK & CSV -->
+<div id="adminTabCustomers" class="hidden-force space-y-2.5">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+      <i class="ph-fill ph-users text-sky-600 text-base"></i> రిజిస్టర్డ్ కస్టమర్లు (<span id="customerCountBadge">0</span>)
+    </h2>
+    <button type="button" onclick="exportAdminUsersCSV('customers')" class="px-2.5 py-1 rounded-full bg-sky-700 hover:bg-sky-800 text-white text-[10px] font-extrabold flex items-center gap-1 shadow-2xs active:scale-95">
+      <i class="ph-bold ph-download-simple text-xs"></i> CSV డౌన్‌లోడ్
+    </button>
+  </div>
+
+  <!-- Search -->
+  <div class="relative">
+    <i class="ph ph-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-sm"></i>
+    <input type="text" id="adminCustomerSearch" onkeyup="renderAdminCustomers()" placeholder="కస్టమర్ పేరు, ఫోన్ లేదా వెండర్ నంబర్ వెతకండి..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600">
+  </div>
+
+  <!-- Row 1: Hold Filter -->
+  <div class="flex gap-1.5 text-[10px] font-bold flex-wrap">
+    <button type="button" onclick="setCustomerHoldFilter('all')" id="cFilterAll" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white">అన్నీ</button>
+    <button type="button" onclick="setCustomerHoldFilter('active')" id="cFilterActive" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Active</button>
+    <button type="button" onclick="setCustomerHoldFilter('hold')" id="cFilterHold" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">On Hold</button>
+  </div>
+
+  <!-- Row 2: Subscription Status Filter -->
+  <div class="flex gap-1.5 text-[10px] font-bold flex-wrap" id="customerSubFilterBar">
+    <button type="button" onclick="setCustomerSubFilter('all')" id="cSubFilterAll" class="px-2.5 py-1 rounded-full bg-sky-700 text-white">Sub: అన్నీ</button>
+    <button type="button" onclick="setCustomerSubFilter('active')" id="cSubFilterActive" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Active</button>
+    <button type="button" onclick="setCustomerSubFilter('trial')" id="cSubFilterTrial" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Trial</button>
+    <button type="button" onclick="setCustomerSubFilter('pending')" id="cSubFilterPending" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Pending</button>
+    <button type="button" onclick="setCustomerSubFilter('expired')" id="cSubFilterExpired" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">Expired</button>
+  </div>
+
+  <!-- Row 3: Bulk Hold / Unblock -->
+  <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+    <button type="button" onclick="bulkHoldFilteredUsers('customers', true)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold active:scale-95">
+      ⛔ ఫిల్టర్ చేసిన కస్టమర్లను Bulk Hold
+    </button>
+    <button type="button" onclick="bulkHoldFilteredUsers('customers', false)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold active:scale-95">
+      ✅ Bulk Unblock
+    </button>
+  </div>
+
+  <!-- Customers Cards List -->
+  <div id="adminCustomersList" class="space-y-2.5"></div>
+</div>
+
+<!-- TAB 4: LIVE ANALYTICS (VIEWS, INSTALLS & LOGINS) + GLOBAL NOTIFICATIONS -->
+<div id="adminTabAnalytics" class="hidden-force space-y-3.5">
+  <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+    <i class="ph-fill ph-chart-line-up text-indigo-600 text-base"></i> యాప్ వ్యూస్, ఇన్‌స్టాల్స్ & లాగిన్ వివరాలు
+  </h2>
+
+  <div class="grid grid-cols-2 gap-2.5">
+    <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-2xs space-y-1.5">
+      <span class="text-[10px] font-extrabold text-sky-700 uppercase block">👤 Customer App</span>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Views (చూసినవి):</span>
+        <strong id="statCustViews" class="text-slate-800">0</strong>
+      </div>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Installs (డౌన్‌లోడ్స్):</span>
+        <strong id="statCustInstalls" class="text-emerald-700">0</strong>
+      </div>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Logins (లాగిన్స్):</span>
+        <strong id="statCustLogins" class="text-indigo-700">0</strong>
+      </div>
+    </div>
+
+    <div class="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-2xs space-y-1.5">
+      <span class="text-[10px] font-extrabold text-teal-700 uppercase block">🚚 Vendor App</span>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Views (చూసినవి):</span>
+        <strong id="statVendorViews" class="text-slate-800">0</strong>
+      </div>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Installs (డౌన్‌లోడ్స్):</span>
+        <strong id="statVendorInstalls" class="text-emerald-700">0</strong>
+      </div>
+      <div class="flex justify-between text-xs">
+        <span class="text-slate-500">Logins (లాగిన్స్):</span>
+        <strong id="statVendorLogins" class="text-indigo-700">0</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL BROADCAST NOTIFICATION CARD -->
+  <div class="bg-white border border-indigo-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <i class="ph-fill ph-megaphone text-indigo-600 text-base"></i> Global Notification (Broadcast)
+      </span>
+      <span id="globalNotifStatusBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">
+        Inactive
+      </span>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <input id="globalNotifTitle" type="text" placeholder="Title (ఉదా: ముఖ్యమైన సమాచారం)"
+        class="col-span-2 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600">
+      <select id="globalNotifTarget"
+        class="px-2 py-2 text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-indigo-600">
+        <option value="all">All (V & C)</option>
+        <option value="customer">Customers</option>
+        <option value="vendor">Vendors</option>
+      </select>
+    </div>
+
+    <textarea id="globalNotifMessage" rows="2" placeholder="యూజర్లకు పంపాలనుకునే నోటీసు మెసేజ్ రాయండి..."
+      class="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-600"></textarea>
+
+    <div id="globalNotifActivePreview" class="hidden-force text-[10px] bg-indigo-50 border border-indigo-100 text-indigo-900 rounded-xl p-2"></div>
+
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="publishGlobalNotification()"
+        class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold py-2 rounded-xl transition-all">
+        📢 Send / Publish
+      </button>
+      <button type="button" onclick="clearGlobalNotification()"
+        class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold active:scale-95">
+        Clear / Off
+      </button>
+    </div>
+  </div>
+
+<!-- FEATURE 4: INACTIVE / DORMANT USERS ALERT -->
+<div class="bg-white border border-amber-200 rounded-2xl p-3.5 shadow-2xs space-y-2">
+  <div class="flex items-center justify-between gap-2">
+    <span class="text-xs font-extrabold text-amber-900">💤 Inactive / Dormant Users</span>
+    <select id="dormantDaysSelect" onchange="renderDormantUsersAdmin()"
+      class="px-2 py-1 text-[10px] font-bold bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+      <option value="3">3+ రోజులు</option>
+      <option value="7" selected>7+ రోజులు</option>
+      <option value="15">15+ రోజులు</option>
+      <option value="30">30+ రోజులు</option>
+    </select>
+  </div>
+
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+
+  <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex gap-1 text-[10px] font-bold" id="dormantRoleFilterBar">
+      <button type="button" onclick="setDormantRoleFilter('all')" id="dormRoleAll" class="px-2 py-0.5 rounded-full bg-amber-700 text-white">అన్నీ</button>
+      <button type="button" onclick="setDormantRoleFilter('vendor')" id="dormRoleVendor" class="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-900">🚚 Vendors</button>
+      <button type="button" onclick="setDormantRoleFilter('customer')" id="dormRoleCustomer" class="px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-900">👤 Customers</button>
+    </div>
+    <select id="dormantDaysSelect" onchange="renderDormantUsersAdmin()"
+      class="px-2 py-0.5 text-[10px] font-bold bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+      <option value="3">3+ రోజులు</option>
+      <option value="7" selected>7+ రోజులు</option>
+      <option value="15">15+ రోజులు</option>
+      <option value="30">30+ రోజులు</option>
+    </select>
+  </div>
+</div>
+  <div id="adminDormantUsersList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+</div>
+
+<!-- FEATURE 2: LIVE MILK LOGS INSPECTOR (customer_milk_logs) -->
+<div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-2xs space-y-2">
+  <div class="flex items-center justify-between gap-2">
+    <span class="text-xs font-extrabold text-emerald-900">🥛 Live Milk Logs Inspector</span>
+    <button type="button" onclick="loadAdminMilkLogs()"
+      class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold active:scale-95">
+      ↻ లోడ్ చేయి
+    </button>
+  </div>
+  <div class="grid grid-cols-2 gap-2">
+    <input id="adminMilkLogSearch" type="text" onkeyup="renderAdminMilkLogs()" placeholder="ఫోన్ లేదా తేదీ (YYYY-MM-DD)..."
+      class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-600">
+    <select id="adminMilkLogStatusFilter" onchange="renderAdminMilkLogs()"
+      class="px-2 py-1.5 text-[11px] font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-700">
+      <option value="all">అన్ని స్టేటస్‌లు</option>
+      <option value="delivered">Delivered</option>
+      <option value="skip">Skip / ఆపినవి</option>
+    </select>
+  </div>
+  <div id="adminMilkLogsList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+</div>
+
+  <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <span class="text-xs font-extrabold text-slate-800">🕒 తాజా యాక్టివిటీ లిస్ట్</span>
+      <div class="flex gap-1 text-[10px] font-bold">
+        <button onclick="setAnalyticsListMode('all')" id="aModeAll" class="px-2.5 py-1 rounded-full bg-indigo-600 text-white">అన్నీ</button>
+        <button onclick="setAnalyticsListMode('vendor')" id="aModeVendor" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">🚚 Vendors</button>
+        <button onclick="setAnalyticsListMode('customer')" id="aModeCustomer" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600">👤 Customers</button>
+      </div>
+    </div>
+    <div id="adminActivityFeed" class="space-y-2 max-h-96 overflow-y-auto"></div>
+  </div>
+
+  <!-- VENDOR BILLING & DUE SNAPSHOT -->
+<div class="bg-white border border-teal-200 rounded-2xl p-3.5 shadow-2xs space-y-2">
+  <div class="flex items-center justify-between gap-2">
+    <span class="text-xs font-extrabold text-teal-900">💰 Vendor Billing & Due Snapshot</span>
+    <button type="button" onclick="loadAdminBillingSnapshot()"
+      class="px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[10px] font-bold active:scale-95">
+      ↻ లోడ్ చేయి
+    </button>
+  </div>
+  <div id="adminBillingSnapshotList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+</div>
+
+</div>
+</main>
+
+<!-- BOTTOM NAVIGATION BAR -->
+<nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-slate-200 grid grid-cols-4 py-2 px-1 z-30 shadow-lg">
+  <button onclick="switchAdminTab('Tickets')" id="adminNavTickets" class="flex flex-col items-center justify-center py-1 text-indigo-600 font-extrabold">
+    <i class="ph-fill ph-ticket text-xl"></i>
+    <span class="text-[10px] mt-0.5">టికెట్లు</span>
+  </button>
+  <button onclick="switchAdminTab('Vendors')" id="adminNavVendors" class="flex flex-col items-center justify-center py-1 text-slate-400 font-semibold">
+    <i class="ph-fill ph-truck text-xl"></i>
+    <span class="text-[10px] mt-0.5">వెండర్లు</span>
+  </button>
+  <button onclick="switchAdminTab('Customers')" id="adminNavCustomers" class="flex flex-col items-center justify-center py-1 text-slate-400 font-semibold">
+    <i class="ph-fill ph-users text-xl"></i>
+    <span class="text-[10px] mt-0.5">కస్టమర్లు</span>
+  </button>
+  <button onclick="switchAdminTab('Analytics')" id="adminNavAnalytics" class="flex flex-col items-center justify-center py-1 text-slate-400 font-semibold">
+    <i class="ph-fill ph-chart-line-up text-xl"></i>
+    <span class="text-[10px] mt-0.5">అనలిటిక్స్</span>
+  </button>
+</nav>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transition-all duration-300 pointer-events-none opacity-0 translate-y-4 flex items-center gap-2">
+  <i class="ph-bold ph-check text-emerald-400"></i>
+  <span id="toastMsg">అప్‌డేట్ అయ్యింది!</span>
+</div>
+
+</div>
+
+<!-- UNIVERSAL CUSTOM MILKCOUNT ADMIN MODAL -->
+<div id="mcAdminDialogModal" class="hidden-force fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-5">
+  <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+    <!-- Brand Header -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 py-3 flex items-center gap-2">
+      <div class="w-6 h-6 rounded-lg bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center">
+        <i class="ph-fill ph-shield-star text-sm text-amber-300"></i>
+      </div>
+      <span class="text-sm font-extrabold tracking-wide">MilkCount Admin</span>
+    </div>
+
+    <!-- Body -->
+    <div class="p-4 space-y-3">
+      <p id="mcAdminDialogMessage" class="text-xs font-bold text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      <input id="mcAdminDialogInput" type="text" class="hidden-force w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-600">
+    </div>
+
+    <!-- Buttons -->
+    <div class="px-4 pb-3.5 flex items-center justify-end gap-2">
+      <button type="button" id="mcAdminDialogCancelBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+        Cancel
+      </button>
+      <button type="button" id="mcAdminDialogOkBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold shadow-xs transition">
+        OK
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://cbemchufrgcvzkbyvfrx.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiZW1jaHVmcmdjdnprYnl2ZnJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMDQzMTEsImV4cCI6MjEwOTg4MDMxMX0.UZOiRzdcIbjS0lWHosZNb9YkKVJ9FNDehNL1Q-JTEqI';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let activeAdminTab = 'Tickets';
+let ticketFilter = 'all';
+let vendorHoldFilter = 'all';
+let customerHoldFilter = 'all';
+let expandedVendorPhones = {};
+let shareFeaturePaused = false;
+let globalNotifState = {
+  active: false,
+  title: '',
+  message: '',
+  target: 'all',
+  id: ''
+};
+let allTickets = [];
+let allVendors = [];
+let allCustomers = [];
+let allAnalytics = [];
+let adminRealtimeChannel = null;
+let adminTimer = null;
+
+function getAdminPin() {
+  return localStorage.getItem('mc_admin_master_pin') || '9999';
+}
+
+window.onload = function() {
+  if (sessionStorage.getItem('mc_admin_unlocked') === '1') {
+    unlockAdminDashboard();
+  }
+};
+
+function handleAdminLogin() {
+  const entered = document.getElementById('adminPinInput').value.trim();
+  if (entered === getAdminPin()) {
+    sessionStorage.setItem('mc_admin_unlocked', '1');
+    unlockAdminDashboard();
+  } else {
+    alert('Admin PIN తప్పుగా నమోదు చేశారు!');
+  }
+}
+
+function changeAdminPinPrompt() {
+  const newPin = prompt('కొత్త 4-అంకెల Admin PIN నమోదు చేయండి:', getAdminPin());
+  if (newPin && newPin.length === 4 && !isNaN(newPin)) {
+    localStorage.setItem('mc_admin_master_pin', newPin);
+    showToast('Admin PIN మార్చబడింది!');
+  } else if (newPin !== null) {
+    alert('దయచేసి 4 అంకెలు మాత్రమే ఇవ్వండి.');
+  }
+}
+
+function logoutAdmin() {
+  sessionStorage.removeItem('mc_admin_unlocked');
+  if (adminTimer) clearInterval(adminTimer);
+  if (adminRealtimeChannel) db.removeChannel(adminRealtimeChannel);
+  document.getElementById('adminAppSection').classList.add('hidden-force');
+  document.getElementById('adminAuthSection').classList.remove('hidden-force');
+  document.getElementById('adminPinInput').value = '';
+}
+
+function unlockAdminDashboard() {
+  document.getElementById('adminAuthSection').classList.add('hidden-force');
+  document.getElementById('adminAppSection').classList.remove('hidden-force');
+  refreshAdminData(false);
+  startAdminLiveSync();
+}
+
+function startAdminLiveSync() {
+  if (adminTimer) clearInterval(adminTimer);
+  if (adminRealtimeChannel) db.removeChannel(adminRealtimeChannel);
+
+  try {
+    adminRealtimeChannel = db
+      .channel('admin-master-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => refreshAdminData(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_analytics' }, () => refreshAdminData(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vendors' }, () => refreshAdminData(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'customer_users' }, () => refreshAdminData(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_settings' }, () => refreshAdminData(false))
+      .subscribe();
+  } catch (e) {}
+
+  adminTimer = setInterval(() => {
+    if (!document.hidden) refreshAdminData(false);
+  }, 15000);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').innerText = msg;
+  t.classList.remove('opacity-0', 'translate-y-4');
+  t.classList.add('opacity-100', 'translate-y-0');
+  setTimeout(() => {
+    t.classList.remove('opacity-100', 'translate-y-0');
+    t.classList.add('opacity-0', 'translate-y-4');
+  }, 2200);
+}
+
+function switchAdminTab(tab) {
+  activeAdminTab = tab;
+  ['Tickets', 'Vendors', 'Customers', 'Analytics'].forEach(t => {
+    document.getElementById('adminTab' + t).classList.toggle('hidden-force', t !== tab);
+    document.getElementById('adminNav' + t).className = (t === tab)
+      ? 'flex flex-col items-center justify-center py-1 text-indigo-600 font-extrabold'
+      : 'flex flex-col items-center justify-center py-1 text-slate-400 font-semibold';
+  });
+  renderAllAdminViews();
+}
+
+async function refreshAdminData(manual = false) {
+  const icon = document.getElementById('adminSyncIcon');
+  if (icon) icon.classList.add('animate-spin');
+
+  const [tRes, vRes, cRes, aRes, sRes] = await Promise.all([
+    db.from('support_tickets').select('*').order('created_at', { ascending: false }),
+    db.from('vendors').select('*').order('created_at', { ascending: false }),
+    db.from('customer_users').select('*').order('created_at', { ascending: false }),
+    db.from('app_analytics').select('*').order('created_at', { ascending: false }).limit(500),
+    db.from('app_settings').select('*').eq('id', 1).maybeSingle()
+  ]);
+
+  allTickets = tRes.data || [];
+  allVendors = vRes.data || [];
+  allCustomers = cRes.data || [];
+  allAnalytics = aRes.data || [];
+
+  if (sRes && sRes.data) {
+    if (typeof sRes.data.share_paused === 'boolean') {
+      shareFeaturePaused = sRes.data.share_paused;
+    }
+    globalNotifState = {
+      active: !!sRes.data.global_notif_active,
+      title: sRes.data.global_notif_title || '',
+      message: sRes.data.global_notif_message || '',
+      target: sRes.data.global_notif_target || 'all',
+      id: sRes.data.global_notif_id || ''
+    };
+  }
+
+  if (icon) icon.classList.remove('animate-spin');
+  if (manual) showToast('అడ్మిన్ డేటా సింక్ అయ్యింది!');
+  renderAllAdminViews();
+}
+
+function renderShareFeatureBanner() {
+  const badge = document.getElementById('shareFeatureStatusBadge');
+  const btn = document.getElementById('toggleShareFeatureBtn');
+  if (!badge || !btn) return;
+  if (shareFeaturePaused) {
+    badge.innerText = 'Paused';
+    badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-rose-500/30 text-rose-200 border border-rose-400/30';
+    btn.innerText = 'Resume (ఆన్ చేయి)';
+    btn.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 active:scale-95';
+  } else {
+    badge.innerText = 'Active';
+    badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30';
+    btn.innerText = 'Pause చేయి';
+    btn.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-300/30 active:scale-95';
+  }
+}
+
+async function toggleGlobalSharePause() {
+  const nextPaused = !shareFeaturePaused;
+  const msg = nextPaused
+    ? 'Share App ఫీచర్‌ను తాత్కాలికంగా Pause (నిలిపివేయడం) చేయాలా?'
+    : 'Share App ఫీచర్‌ను మళ్ళీ Active (ప్రారంభం) చేయాలా?';
+  if (!confirm(msg)) return;
+
+  const { error } = await db.from('app_settings').upsert({
+    id: 1,
+    share_paused: nextPaused,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'id' });
+
+  if (error) return alert('Error: ' + error.message);
+  shareFeaturePaused = nextPaused;
+  renderShareFeatureBanner();
+  showToast(nextPaused ? 'Share App ఫీచర్ Pause చేయబడింది!' : 'Share App ఫీచర్ తిరిగి Active అయ్యింది!');
+}
+
+function renderGlobalNotifAdminCard() {
+  const badge = document.getElementById('globalNotifStatusBadge');
+  const preview = document.getElementById('globalNotifActivePreview');
+  if (!badge || !preview) return;
+
+  if (globalNotifState.active && globalNotifState.message) {
+    badge.innerText = `Active (${globalNotifState.target})`;
+    badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200';
+    preview.classList.remove('hidden-force');
+    preview.innerHTML = `<strong>${globalNotifState.title || 'Global Notice'}:</strong> ${globalNotifState.message}`;
+  } else {
+    badge.innerText = 'Inactive';
+    badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
+    preview.classList.add('hidden-force');
+    preview.innerHTML = '';
+  }
+}
+
+async function publishGlobalNotification() {
+  const titleEl = document.getElementById('globalNotifTitle');
+  const msgEl = document.getElementById('globalNotifMessage');
+  const targetEl = document.getElementById('globalNotifTarget');
+
+  const title = (titleEl ? titleEl.value : '').trim() || '📢 MilkCount సమాచారం';
+  const message = (msgEl ? msgEl.value : '').trim();
+  const target = targetEl ? targetEl.value : 'all';
+
+  if (!message) {
+    return alert('దయచేసి నోటీసు మెసేజ్ రాయండి!');
+  }
+
+  const notifId = 'gnotif_' + Date.now();
+  const { error } = await db.from('app_settings').upsert({
+    id: 1,
+    global_notif_active: true,
+    global_notif_title: title,
+    global_notif_message: message,
+    global_notif_target: target,
+    global_notif_id: notifId,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'id' });
+
+  if (error) return alert('Error: ' + error.message);
+
+  globalNotifState = { active: true, title, message, target, id: notifId };
+  if (msgEl) msgEl.value = '';
+  renderGlobalNotifAdminCard();
+  showToast('Global Notification పబ్లిష్ అయ్యింది!');
+}
+
+async function clearGlobalNotification() {
+  if (!confirm('ప్రస్తుత Global Notification ను ఆఫ్ (Clear) చేయాలా?')) return;
+
+  const { error } = await db.from('app_settings').upsert({
+    id: 1,
+    global_notif_active: false,
+    updated_at: new Date().toISOString()
+  }, { onConflict: 'id' });
+
+  if (error) return alert('Error: ' + error.message);
+
+  globalNotifState.active = false;
+  renderGlobalNotifAdminCard();
+  showToast('Global Notification ఆఫ్ చేయబడింది!');
+}
+
+function formatDateTime(iso) {
+  if (!iso) return 'ఇంకా లాగిన్ అవ్వలేదు';
+  const d = new Date(iso);
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderAllAdminViews() {
+  renderShareFeatureBanner();
+  renderGlobalNotifAdminCard();
+
+  const openCount = allTickets.filter(t => t.status !== 'Resolved').length;
+  const resolvedCount = allTickets.filter(t => t.status === 'Resolved').length;
+  const viewsCount = allAnalytics.filter(a => a.event_type === 'visit').length;
+  const installsCount = allAnalytics.filter(a => a.event_type === 'install').length;
+  const loginsCount = allAnalytics.filter(a => a.event_type === 'login').length;
+  const holdCount =
+    allVendors.filter(v => !!v.is_blocked).length +
+    allCustomers.filter(c => !!c.is_blocked).length;
+
+  document.getElementById('kpiOpenTickets').innerText = openCount;
+  document.getElementById('kpiTotalVendors').innerText = allVendors.length;
+  document.getElementById('kpiTotalCustomers').innerText = allCustomers.length;
+  document.getElementById('kpiTotalViews').innerText = viewsCount;
+  document.getElementById('kpiTotalInstalls').innerText = installsCount;
+  document.getElementById('kpiTotalLogins').innerText = loginsCount;
+  document.getElementById('kpiTotalHold').innerText = holdCount;
+  document.getElementById('kpiResolvedTickets').innerText = resolvedCount;
+
+  renderAdminTickets();
+  renderAdminVendors();
+  renderAdminCustomers();
+  renderAdminAnalytics();
+}
+
+// TAB 1: SUPPORT TICKETS + QUICK REPLY TEMPLATES
+function setTicketFilter(f) {
+  ticketFilter = f;
+  ['all', 'Open', 'PendingReply', 'Resolved'].forEach(k => {
+    const id = 'tFilter' + (k === 'all' ? 'All' : k);
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = (k === f)
+      ? 'px-2.5 py-1 rounded-full bg-indigo-600 text-white'
+      : 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600';
+  });
+  renderAdminTickets();
+}
+
+function applyQuickTicketReply(ticketId, sampleText) {
+  const el = document.getElementById('replyInput_' + ticketId);
+  if (!el) return;
+  el.value = sampleText;
+  el.focus();
+  showToast('క్విక్ రిప్లై నింపబడింది!');
+}
+
+function renderAdminTickets() {
+  const listEl = document.getElementById('adminTicketsList');
+  const q = (document.getElementById('adminTicketSearch')?.value || '').toLowerCase();
+  const roleFilter = document.getElementById('adminTicketRoleFilter')?.value || 'all';
+
+  const filtered = allTickets.filter(t => {
+        const matchesStatus =
+      ticketFilter === 'all' ? true :
+      ticketFilter === 'PendingReply' ? (t.status !== 'Resolved' && !String(t.admin_reply || '').trim()) :
+      t.status === ticketFilter;
+
+    const matchesRole = roleFilter === 'all' ? true : (t.user_role || 'customer') === roleFilter;
+    const matchesSearch = !q ||
+      (t.ticket_code || '').toLowerCase().includes(q) ||
+      (t.user_name || '').toLowerCase().includes(q) ||
+      (t.user_phone || '').includes(q) ||
+      (t.description || '').toLowerCase().includes(q);
+    return matchesStatus && matchesRole && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">సపోర్ట్ టికెట్లు ఏవీ లేవు.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(t => {
+    const isResolved = t.status === 'Resolved';
+    const roleBadge = t.user_role === 'vendor'
+      ? `<span class="text-[9px] bg-teal-100 text-teal-800 px-1.5 py-0.5 rounded font-extrabold">🚚 Vendor</span>`
+      : `<span class="text-[9px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded font-extrabold">👤 Customer</span>`;
+
+    return `
+      <div class="bg-white border ${isResolved ? 'border-emerald-200' : 'border-amber-300'} rounded-2xl p-3.5 shadow-2xs space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-black text-slate-900">#${t.ticket_code}</span>
+              ${roleBadge}
+              <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">${t.category}</span>
+            </div>
+            <p class="text-[11px] font-bold text-slate-700 mt-1">${t.user_name || 'User'} • 📞 ${t.user_phone}</p>${getAdminContactActionsHtml(t.user_phone, 'నమస్కారం ' + (t.user_name || '') + ', మీ టికెట్ #' + (t.ticket_code || '') + ' గురించి మాట్లాడుతున్నాము.')}
+            
+            <span class="text-[9px] text-slate-400">${formatDateTime(t.created_at)}</span>
+          </div>
+          <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ${isResolved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${isResolved ? 'Resolved ✓' : 'Open'}
+          </span>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs text-slate-800 font-medium">
+          ${t.description}
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <div class="flex gap-1 flex-wrap">
+            <button type="button" onclick="applyQuickTicketReply('${t.id}', 'మీ సమస్యను పరిశీలించాము. దయచేసి యాప్‌లో సింక్ (↻) చేసి ఒకసారి చెక్ చేయండి.')" class="text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+              ↻ సింక్ చెక్
+            </button>
+            <button type="button" onclick="applyQuickTicketReply('${t.id}', 'మీ PIN అప్‌డేట్ చేయబడింది. కొత్త PIN తో లాగిన్ అవ్వండి.')" class="text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+              🔑 PIN అప్‌డేట్
+            </button>
+            <button type="button" onclick="applyQuickTicketReply('${t.id}', 'మీ ఫీడ్‌బ్యాక్‌కు ధన్యవాదాలు! MilkCount వాడుతున్నందుకు సంతోషం.')" class="text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-bold">
+              🙏 ధన్యవాదాలు
+            </button>
+          </div>
+          <textarea id="replyInput_${t.id}" rows="2" placeholder="ఇక్కడ మీ సమాధానం (Admin Reply) టైప్ చేయండి..." class="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold focus:outline-none focus:border-indigo-600">${t.admin_reply || ''}</textarea>
+          <div class="flex gap-2">
+            <button onclick="saveTicketReply('${t.id}', 'Resolved')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
+              రిప్లై సేవ్ & Resolve ✓
+            </button>
+            ${isResolved ? `
+              <button onclick="saveTicketReply('${t.id}', 'Open')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-bold">
+                Reopen
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveTicketReply(ticketId, newStatus) {
+  const replyText = document.getElementById('replyInput_' + ticketId).value.trim();
+  const { error } = await db.from('support_tickets')
+    .update({ admin_reply: replyText, status: newStatus })
+    .eq('id', ticketId);
+
+  if (error) return alert('Error: ' + error.message);
+  showToast('టికెట్ రిప్లై అప్‌డేట్ అయ్యింది!');
+  refreshAdminData(false);
+}
+
+// SUBSCRIPTION STATUS + PLAN/EXPIRY NOTE FUNCTIONS (VENDORS & CUSTOMERS)
+async function updateVendorSubscriptionAdmin(phone, currentStatus, currentNote) {
+  const statusInput = await mcAdminPrompt(
+    `వెండర్ (${phone}) Subscription Status రాయండి:\n(Active / Trial / Pending / Expired)`,
+    currentStatus || 'Active'
+  );
+  if (statusInput === null) return;
+
+  const noteInput = await mcAdminPrompt(
+    `వెండర్ (${phone}) Plan / Expiry Note రాయండి:\n(ఉదా: Monthly - Valid till 23 Dec 2026)`,
+    currentNote || ''
+  );
+  if (noteInput === null) return;
+
+  const cleanStatus = statusInput.trim() || 'Active';
+  const cleanNote = noteInput.trim();
+  const shouldBlock = cleanStatus.toLowerCase() === 'expired';
+
+  const { error } = await db
+    .from('vendors')
+    .update({
+      subscription_status: cleanStatus,
+      subscription_note: cleanNote,
+      is_blocked: shouldBlock,
+      block_reason: shouldBlock ? (cleanNote || 'Subscription Expired') : ''
+    })
+    .eq('phone', phone);
+
+  if (error) return await mcAdminAlert('Error: ' + error.message);
+  showToast(`వెండర్ (${phone}) Subscription (${cleanStatus}) అప్‌డేట్ అయ్యింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+async function updateCustomerSubscriptionAdmin(custId, custLabel, currentStatus, currentNote) {
+  const statusInput = await mcAdminPrompt(
+    `కస్టమర్ (${custLabel}) Subscription Status రాయండి:\n(Active / Trial / Pending / Expired)`,
+    currentStatus || 'Active'
+  );
+  if (statusInput === null) return;
+
+  const noteInput = await mcAdminPrompt(
+    `కస్టమర్ (${custLabel}) Plan / Expiry Note రాయండి:\n(ఉదా: Monthly - Valid till 23 Dec 2026)`,
+    currentNote || ''
+  );
+  if (noteInput === null) return;
+
+  const cleanStatus = statusInput.trim() || 'Active';
+  const cleanNote = noteInput.trim();
+  const shouldBlock = cleanStatus.toLowerCase() === 'expired';
+
+  const { error } = await db
+    .from('customer_users')
+    .update({
+      subscription_status: cleanStatus,
+      subscription_note: cleanNote,
+      is_blocked: shouldBlock,
+      block_reason: shouldBlock ? (cleanNote || 'Subscription Expired') : ''
+    })
+    .eq('id', custId);
+
+  if (error) return await mcAdminAlert('Error: ' + error.message);
+  showToast(`${custLabel} Subscription (${cleanStatus}) అప్‌డేట్ అయ్యింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+// TAB 2: VENDORS LIST, CUSTOMERS DRILL-DOWN, SUBSCRIPTION, HOLD/UNBLOCK & PIN RESET
+function setVendorHoldFilter(mode) {
+  vendorHoldFilter = mode;
+  ['all', 'active', 'hold'].forEach(k => {
+    const btnId = 'vFilter' + k.charAt(0).toUpperCase() + k.slice(1);
+    document.getElementById(btnId).className = (k === mode)
+      ? 'px-2.5 py-1 rounded-full bg-indigo-600 text-white'
+      : 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600';
+  });
+  renderAdminVendors();
+}
+
+function toggleVendorCustomersView(phone) {
+  expandedVendorPhones[phone] = !expandedVendorPhones[phone];
+  renderAdminVendors();
+}
+
+function renderAdminVendors() {
+  document.getElementById('vendorCountBadge').innerText = allVendors.length;
+  const q = (document.getElementById('adminVendorSearch').value || '').toLowerCase();
+  const filtered = allVendors.filter(v => {
+    const matchesSearch = (v.name || '').toLowerCase().includes(q) || (v.phone || '').includes(q);
+    const matchesStatus =
+      vendorHoldFilter === 'all' ? true :
+      vendorHoldFilter === 'hold' ? !!v.is_blocked :
+      !v.is_blocked;
+    return matchesSearch && matchesStatus;
+  });
+
+  const listEl = document.getElementById('adminVendorsList');
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">వెండర్లు ఎవరూ కనిపించలేదు.</div>`;
+    return;
+  }
+
+      listEl.innerHTML = filtered.map(v => {
+    const isHold = !!v.is_blocked;
+    const vendorCusts = allCustomers.filter(c => c.vendor_phone === v.phone && !c.family_head_id);
+    const isExpanded = !!(typeof expandedVendorPhones !== 'undefined' && expandedVendorPhones[v.phone]);
+    const subStatus = v.subscription_status || 'Active';
+    const safeLabel = (v.name || v.phone || 'Vendor').replace(/'/g, '');
+    const safeSubStatus = subStatus.replace(/'/g, '');
+    const safeSubNote = (v.subscription_note || '').replace(/'/g, '');
+
+    const custListHtml = isExpanded ? `
+      <div class="mt-2 pt-2 border-t border-slate-100 bg-slate-50/90 rounded-xl p-2 space-y-1.5">
+        <p class="text-[10px] font-extrabold text-teal-800">👥 ఈ వెండర్ కస్టమర్లు (${vendorCusts.length}):</p>
+        ${vendorCusts.length === 0
+          ? `<p class="text-[10px] text-slate-400">ఇంకా కస్టమర్లు లింక్ అవ్వలేదు.</p>`
+          : vendorCusts.map((c, idx) => `
+            <div class="flex items-center justify-between gap-2 text-[10px] bg-white border border-slate-200/80 rounded-lg px-2 py-1.5">
+              <div class="min-w-0 flex-1">
+                <span class="font-bold text-slate-800">${idx + 1}. ${c.name || 'Customer'}</span>
+                <span class="text-slate-500 ml-1">• 📞 ${c.phone}</span>
+                ${c.route_area ? `<span class="text-[9px] text-teal-700 ml-1">(${c.route_area})</span>` : ''}
+              </div>
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0 ${c.is_blocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                ${c.is_blocked ? 'Hold' : 'Active'}
+              </span>
+            </div>
+          `).join('')
+        }
+      </div>
+    ` : '';
+
+    const contactActionsHtml = (typeof window.getAdminContactActionsHtml === 'function')
+      ? window.getAdminContactActionsHtml(v.phone, 'నమస్కారం ' + (v.name || '') + ' గారు, MilkCount Admin నుండి మాట్లాడుతున్నాము.')
+      : '';
+
+    return `
+      <div class="bg-white border ${isHold ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'} rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+        <!-- Top Row: Left Info + Right PIN -->
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h4 class="font-bold text-slate-800 text-sm break-words">${v.name || 'Vendor'}</h4>
+              <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isHold ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                ${isHold ? 'On Hold' : 'Active'}
+              </span>
+            </div>
+
+            <p class="text-[11px] text-slate-700 font-semibold">📞 ${v.phone}</p>
+
+            <!-- Customer Count + View Customers Button Side by Side -->
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="text-[11px] text-slate-600">👥 కస్టమర్లు: <strong>${vendorCusts.length}</strong></p>
+              <button type="button" onclick="toggleVendorCustomersView('${v.phone}')" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200">
+                ${isExpanded ? '▲ దాచు' : `👥 కస్టమర్లను చూడు (${vendorCusts.length})`}
+              </button>
+            </div>
+
+            ${contactActionsHtml ? `<div class="pt-0.5">${contactActionsHtml}</div>` : ''}
+
+            <p class="text-[10px] text-slate-400">🕒 చివరి లాగిన్: ${formatDateTime(v.last_login_at)}</p>
+            <p class="text-[10px] text-indigo-700 font-semibold">
+              💳 Sub: <strong>${subStatus}</strong>${v.subscription_note ? ` • ${v.subscription_note}` : ''}
+            </p>
+            ${isHold && v.block_reason ? `<p class="text-[10px] text-rose-700 font-semibold">కారణం: ${v.block_reason}</p>` : ''}
+          </div>
+
+          <!-- Right Side: Compact PIN Box + PIN Actions -->
+          <div class="shrink-0 flex flex-col items-end gap-1.5">
+            <span class="text-[10px] bg-amber-50 border border-amber-200 text-amber-900 font-black px-2 py-0.5 rounded inline-block w-fit">
+              PIN: ${v.pin || '----'}
+            </span>
+            <button type="button" onclick="resetVendorPinAdmin('${v.phone}', '${v.pin || '1234'}')" class="text-[10px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
+              PIN మార్చు
+            </button>
+            <button type="button" onclick="copyAdminValue('${v.pin || ''}', 'PIN')" class="text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-md whitespace-nowrap">
+              🔑 PIN కాపీ
+            </button>
+            
+              ${v.payment_utr ? `
+    <span class="text-[9px] font-extrabold text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg block mt-1">
+      🧾 UTR: ${v.payment_utr}
+    </span>
+    <button type="button" onclick="approveVendorSubscriptionUtr('${v.phone}', '${(v.payment_utr || '').replace(/'/g, '')}', '${(v.subscription_note || '').replace(/'/g, '')}')" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-2xs">
+      ✅ Approve
+    </button>
+  ` : ''}
+  
+          </div>
+        </div>
+
+        ${custListHtml}
+
+        <!-- Bottom Action Bar (Starts from Left) -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-start gap-1.5 flex-wrap">
+          <button type="button" onclick="updateVendorSubscriptionAdmin('${v.phone}', '${safeSubStatus}', '${safeSubNote}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">
+            💳 Subscription
+          </button>
+          <button type="button" onclick="editVendorSubNoteAdmin('${v.phone}', '${safeSubNote}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
+            📋 Sub నోట్
+          </button>
+          <button type="button" onclick="toggleHoldVendorAdmin('${v.phone}', ${isHold})" class="text-[10px] font-extrabold px-3 py-1.5 rounded-xl ${isHold ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}">
+            ${isHold ? 'Unblock' : 'Hold / ఆపు'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+}
+
+async function editVendorSubNoteAdmin(phone, currentNote) {
+  const updated = await mcAdminPrompt(`వెండర్ (${phone}) సబ్‌స్క్రిప్షన్ / గడువు నోట్ రాయండి:`, currentNote || '');
+  if (updated === null) return;
+  const { error } = await db.from('vendors')
+    .update({ subscription_note: updated.trim() })
+    .eq('phone', phone);
+  if (error) return alert('Error: ' + error.message);
+  showToast('వెండర్ సబ్‌స్క్రిప్షన్ నోట్ సేవ్ అయ్యింది!');
+  refreshAdminData(false);
+}
+
+async function mcAdminPopupAlert(msg) {
+  if (typeof window.mcAdminAlert === 'function') {
+    await window.mcAdminAlert(msg);
+  } else {
+    alert(msg);
+  }
+}
+
+async function mcAdminPopupPrompt(msg, defaultVal) {
+  if (typeof window.mcAdminPrompt === 'function') {
+    return await window.mcAdminPrompt(msg, defaultVal || '');
+  }
+  return prompt(msg, defaultVal || '');
+}
+
+async function mcAdminPopupConfirm(msg) {
+  if (typeof window.mcAdminConfirm === 'function') {
+    return await window.mcAdminConfirm(msg);
+  }
+  return confirm(msg);
+}
+
+async function toggleHoldVendorAdmin(phone, currentlyBlocked) {
+  if (!currentlyBlocked) {
+    const reason = await mcAdminPopupPrompt(
+      `వెండర్ (${phone}) ను Hold చేయడానికి కారణం రాయండి:`,
+      'సబ్‌స్క్రిప్షన్ / పేమెంట్ పెండింగ్'
+    );
+    if (reason === null) return;
+    const { error } = await db.from('vendors')
+      .update({ is_blocked: true, block_reason: reason.trim() || 'Admin Hold' })
+      .eq('phone', phone);
+    if (error) {
+      await mcAdminPopupAlert('Error: ' + error.message);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(`వెండర్ (${phone}) Hold లో పెట్టబడ్డారు!`);
+  } else {
+    const ok = await mcAdminPopupConfirm(`వెండర్ (${phone}) అకౌంట్‌ను తిరిగి Unblock చేయాలా?`);
+    if (!ok) return;
+    const { error } = await db.from('vendors')
+      .update({ is_blocked: false, block_reason: '' })
+      .eq('phone', phone);
+    if (error) {
+      await mcAdminPopupAlert('Error: ' + error.message);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(`వెండర్ (${phone}) తిరిగి Active అయ్యారు!`);
+  }
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+async function resetVendorPinAdmin(phone, currentPin) {
+  const newPin = await mcAdminPopupPrompt(
+    `వెండర్ (${phone}) కొత్త 4-అంకెల PIN నమోదు చేయండి:`,
+    currentPin
+  );
+  if (!newPin) return;
+  if (newPin.length !== 4 || isNaN(newPin)) {
+    await mcAdminPopupAlert('4 అంకెల PIN మాత్రమే ఇవ్వండి.');
+    return;
+  }
+  const { error } = await db.from('vendors').update({ pin: newPin }).eq('phone', phone);
+  if (error) {
+    await mcAdminPopupAlert('Error: ' + error.message);
+    return;
+  }
+  if (typeof showToast === 'function') showToast(`వెండర్ ${phone} PIN ${newPin} గా మార్చబడింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+// TAB 3: CUSTOMERS LIST, SUBSCRIPTION, HOLD/UNBLOCK & PIN RESET
+function setCustomerHoldFilter(mode) {
+  customerHoldFilter = mode;
+  ['all', 'active', 'hold'].forEach(k => {
+    const btnId = 'cFilter' + k.charAt(0).toUpperCase() + k.slice(1);
+    document.getElementById(btnId).className = (k === mode)
+      ? 'px-2.5 py-1 rounded-full bg-indigo-600 text-white'
+      : 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600';
+  });
+  renderAdminCustomers();
+}
+
+function renderAdminCustomers() {
+  document.getElementById('customerCountBadge').innerText = allCustomers.length;
+  const q = (document.getElementById('adminCustomerSearch').value || '').toLowerCase();
+  const filtered = allCustomers.filter(c => {
+    const matchesSearch =
+      (c.name || '').toLowerCase().includes(q) ||
+      (c.phone || '').includes(q) ||
+      (c.vendor_phone || '').includes(q);
+    const matchesStatus =
+      customerHoldFilter === 'all' ? true :
+      customerHoldFilter === 'hold' ? !!c.is_blocked :
+      !c.is_blocked;
+    return matchesSearch && matchesStatus;
+  });
+
+  const listEl = document.getElementById('adminCustomersList');
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">కస్టమర్లు ఎవరూ కనిపించలేదు.</div>`;
+    return;
+  }
+
+        listEl.innerHTML = filtered.map(c => {
+        const isHold = !!c.is_blocked;
+        const safeLabel = (c.name || c.phone || 'Customer').replace(/'/g, '');
+        const safeSubStatus = (c.subscription_status || 'Active').replace(/'/g, '');
+        const safeSubNote = (c.subscription_note || '').replace(/'/g, '');
+
+        return `
+          <div class="bg-white border ${isHold ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200'} rounded-2xl p-3.5 shadow-2xs space-y-2.5">
+            <!-- Top Row: Left Info + Right PIN -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h4 class="font-bold text-slate-800 text-sm break-words">${c.name || 'Customer'}</h4>
+                  <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isHold ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                    ${isHold ? 'On Hold' : 'Active'}
+                  </span>
+                </div>
+
+                <p class="text-[11px] text-slate-700 font-semibold">📞 ${c.phone}</p>
+                <p class="text-[11px] text-slate-600 break-all">🚚 వెండర్: <strong>${c.vendor_phone || 'Unlinked'}</strong></p>
+
+                <div class="pt-0.5">
+                  ${getAdminContactActionsHtml(c.phone, 'నమస్కారం ' + (c.name || '') + ' గారు, MilkCount Admin నుండి మాట్లాడుతున్నాము.')}
+                </div>
+
+                <p class="text-[10px] text-slate-400">🕒 చివరి లాగిన్: ${formatDateTime(c.last_login_at)}</p>
+                <p class="text-[10px] text-indigo-700 font-semibold">
+                  💳 Sub: <strong>${c.subscription_status || 'Active'}</strong>${c.subscription_note ? ` • ${c.subscription_note}` : ''}
+                </p>
+                ${isHold && c.block_reason ? `<p class="text-[10px] text-rose-700 font-semibold">కారణం: ${c.block_reason}</p>` : ''}
+              </div>
+
+              <!-- Right Side: Compact PIN Box + PIN Actions -->
+              <div class="shrink-0 flex flex-col items-end gap-1.5">
+                <span class="text-[10px] bg-sky-50 border border-sky-200 text-sky-900 font-black px-2 py-0.5 rounded inline-block w-fit">
+                  PIN: ${c.pin || '----'}
+                </span>
+                <button type="button" onclick="resetCustomerPinAdmin('${c.id}', '${safeLabel}', '${c.pin || '1234'}')" class="text-[10px] bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
+                  PIN మార్చు
+                </button>
+                <button type="button" onclick="copyAdminValue('${c.pin || ''}', 'PIN')" class="text-[9px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-md whitespace-nowrap">
+                  🔑 PIN కాపీ
+                </button>
+                
+                 ${c.payment_utr ? `
+    <span class="text-[9px] font-extrabold text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg block mt-1">
+      🧾 UTR: ${c.payment_utr}
+    </span>
+    <button type="button" onclick="approveCustomerSubscriptionUtr('${c.id}', '${(c.name || c.phone).replace(/'/g, '')}', '${(c.payment_utr || '').replace(/'/g, '')}', '${(c.subscription_note || '').replace(/'/g, '')}')" class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-2xs">
+      ✅ Approve
+    </button>
+  ` : ''}
+  
+              </div>
+            </div>
+
+            <!-- Bottom Action Bar -->
+           <div class="pt-2 border-t border-slate-100 flex items-center justify-start gap-1.5 flex-wrap">
+  <button type="button" onclick="updateCustomerSubscriptionAdmin('${c.id}', '${safeLabel}', '${safeSubStatus}', '${safeSubNote}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">
+    💳 Subscription
+  </button>
+  <button type="button" onclick="editCustomerSubNoteAdmin('${c.id}', '${safeLabel}', '${safeSubNote}')" class="text-[10px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
+    📋 Sub నోట్
+  </button>
+  <button type="button" onclick="toggleHoldCustomerAdmin('${c.id}', '${safeLabel}', ${isHold})" class="text-[10px] font-extrabold px-3 py-1.5 rounded-xl ${isHold ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}">
+    ${isHold ? 'Unblock (Active చేయి)' : 'Hold / ఆపు'}
+  </button>
+</div>
+
+          </div>
+        `;
+      }).join('');
+
+}
+
+async function editCustomerSubNoteAdmin(custId, custLabel, currentNote) {
+  const updated = await mcAdminPrompt(`కస్టమర్ (${custLabel}) సబ్‌స్క్రిప్షన్ / గడువు నోట్ రాయండి:`, currentNote || '');
+  if (updated === null) return;
+  const { error } = await db.from('customer_users')
+    .update({ subscription_note: updated.trim() })
+    .eq('id', custId);
+  if (error) return alert('Error: ' + error.message);
+  showToast('కస్టమర్ సబ్‌స్క్రిప్షన్ నోట్ సేవ్ అయ్యింది!');
+  refreshAdminData(false);
+}
+
+async function mcCustomerPopupAlert(msg) {
+  if (typeof window.mcAdminAlert === 'function') {
+    await window.mcAdminAlert(msg);
+  } else {
+    alert(msg);
+  }
+}
+
+async function mcCustomerPopupPrompt(msg, defaultVal) {
+  if (typeof window.mcAdminPrompt === 'function') {
+    return await window.mcAdminPrompt(msg, defaultVal || '');
+  }
+  return prompt(msg, defaultVal || '');
+}
+
+async function mcCustomerPopupConfirm(msg) {
+  if (typeof window.mcAdminConfirm === 'function') {
+    return await window.mcAdminConfirm(msg);
+  }
+  return confirm(msg);
+}
+
+async function toggleHoldCustomerAdmin(custId, custLabel, currentlyBlocked) {
+  if (!currentlyBlocked) {
+    const reason = await mcCustomerPopupPrompt(
+      `కస్టమర్ (${custLabel}) ను Hold చేయడానికి కారణం రాయండి:`,
+      'నియమాల ఉల్లంఘన / అడ్మిన్ రివ్యూ'
+    );
+    if (reason === null) return;
+    const { error } = await db.from('customer_users')
+      .update({ is_blocked: true, block_reason: reason.trim() || 'Admin Hold' })
+      .eq('id', custId);
+    if (error) {
+      await mcCustomerPopupAlert('Error: ' + error.message);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(`${custLabel} Hold లో పెట్టబడ్డారు!`);
+  } else {
+    const ok = await mcCustomerPopupConfirm(`${custLabel} అకౌంట్‌ను తిరిగి Unblock చేయాలా?`);
+    if (!ok) return;
+    const { error } = await db.from('customer_users')
+      .update({ is_blocked: false, block_reason: '' })
+      .eq('id', custId);
+    if (error) {
+      await mcCustomerPopupAlert('Error: ' + error.message);
+      return;
+    }
+    if (typeof showToast === 'function') showToast(`${custLabel} తిరిగి Active అయ్యారు!`);
+  }
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+async function resetCustomerPinAdmin(custId, custLabel, currentPin) {
+  const newPin = await mcCustomerPopupPrompt(
+    `కస్టమర్ (${custLabel}) కొత్త 4-అంకెల PIN నమోదు చేయండి:`,
+    currentPin
+  );
+  if (!newPin) return;
+  if (newPin.length !== 4 || isNaN(newPin)) {
+    await mcCustomerPopupAlert('4 అంకెల PIN మాత్రమే ఇవ్వండి.');
+    return;
+  }
+  const { error } = await db.from('customer_users').update({ pin: newPin }).eq('id', custId);
+  if (error) {
+    await mcCustomerPopupAlert('Error: ' + error.message);
+    return;
+  }
+  if (typeof showToast === 'function') showToast(`${custLabel} PIN ${newPin} గా మార్చబడింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+// CSV EXPORT (VENDORS & CUSTOMERS)
+function exportAdminUsersCSV(type) {
+  const isVendor = type === 'vendors';
+  const rows = isVendor ? allVendors : allCustomers;
+  if (!rows || rows.length === 0) return alert('ఎగుమతి చేయడానికి డేటా లేదు.');
+
+  const headers = isVendor
+    ? ['Name', 'Phone', 'PIN', 'Status', 'SubscriptionStatus', 'SubscriptionNote', 'HoldReason', 'LastLogin']
+    : ['Name', 'Phone', 'VendorPhone', 'PIN', 'Status', 'SubscriptionStatus', 'SubscriptionNote', 'HoldReason', 'LastLogin'];
+
+  const csvLines = [headers.join(',')];
+  rows.forEach(r => {
+    const status = r.is_blocked ? 'On Hold' : 'Active';
+    const subStatus = (r.subscription_status || 'Active').replace(/"/g, '""');
+    const subNote = (r.subscription_note || '').replace(/"/g, '""');
+    const reason = (r.block_reason || '').replace(/"/g, '""');
+    const name = (r.name || '').replace(/"/g, '""');
+    const line = isVendor
+      ? `"${name}","${r.phone || ''}","${r.pin || ''}","${status}","${subStatus}","${subNote}","${reason}","${r.last_login_at || ''}"`
+      : `"${name}","${r.phone || ''}","${r.vendor_phone || ''}","${r.pin || ''}","${status}","${subStatus}","${subNote}","${reason}","${r.last_login_at || ''}"`;
+    csvLines.push(line);
+  });
+
+  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MilkCount_${type}_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`${isVendor ? 'వెండర్ల' : 'కస్టమర్ల'} CSV డౌన్‌లోడ్ అయ్యింది!`);
+}
+
+let analyticsListMode = 'all'; // 'all' | 'vendor' | 'customer'
+
+function setAnalyticsListMode(mode) {
+  analyticsListMode = mode;
+  ['all', 'vendor', 'customer'].forEach(k => {
+    const btnId = 'aMode' + k.charAt(0).toUpperCase() + k.slice(1);
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.className = (k === mode)
+      ? 'px-2.5 py-1 rounded-full bg-indigo-600 text-white'
+      : 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600';
+  });
+  renderAdminAnalytics();
+}
+
+// TAB 4: ANALYTICS & RECENT ACTIVITY (Vendors & Customers Switchable List)
+function renderAdminAnalytics() {
+  const cViews = allAnalytics.filter(a => a.app_type === 'customer' && a.event_type === 'visit').length;
+  const cInstalls = allAnalytics.filter(a => a.app_type === 'customer' && a.event_type === 'install').length;
+  const cLogins = allAnalytics.filter(a => a.app_type === 'customer' && a.event_type === 'login').length;
+
+  const vViews = allAnalytics.filter(a => a.app_type === 'vendor' && a.event_type === 'visit').length;
+  const vInstalls = allAnalytics.filter(a => a.app_type === 'vendor' && a.event_type === 'install').length;
+  const vLogins = allAnalytics.filter(a => a.app_type === 'vendor' && a.event_type === 'login').length;
+
+  document.getElementById('statCustViews').innerText = cViews;
+  document.getElementById('statCustInstalls').innerText = cInstalls;
+  document.getElementById('statCustLogins').innerText = cLogins;
+
+  document.getElementById('statVendorViews').innerText = vViews;
+  document.getElementById('statVendorInstalls').innerText = vInstalls;
+  document.getElementById('statVendorLogins').innerText = vLogins;
+
+  const feedEl = document.getElementById('adminActivityFeed');
+  const filteredList = allAnalytics.filter(a => {
+    if (analyticsListMode === 'vendor') return a.app_type === 'vendor';
+    if (analyticsListMode === 'customer') return a.app_type !== 'vendor';
+    return true;
+  });
+
+  if (filteredList.length === 0) {
+    const emptyMsg = analyticsListMode === 'vendor'
+      ? 'వెండర్ యాక్టివిటీ ఏమీ లేదు.'
+      : (analyticsListMode === 'customer' ? 'కస్టమర్ యాక్టివిటీ ఏమీ లేదు.' : 'ఇంకా యాక్టివిటీ నమోదు కాలేదు.');
+    feedEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">${emptyMsg}</p>`;
+    return;
+  }
+
+  feedEl.innerHTML = filteredList.slice(0, 60).map(a => {
+    const icon = a.event_type === 'install' ? '📲 ఇన్‌స్టాల్' : (a.event_type === 'login' ? '🔐 లాగిన్' : '👀 విజిట్');
+    const appTag = a.app_type === 'vendor' ? '🚚 Vendor App' : '👤 Customer App';
+    const userStr = a.user_phone ? `${a.user_name || ''} (${a.user_phone})` : 'Guest / Browser';
+    return `
+      <div class="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-100 last:border-0">
+        <div>
+          <span class="font-extrabold text-slate-800">${icon}</span>
+          <span class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-bold ml-1">${appTag}</span>
+          <p class="text-[10px] text-slate-500 mt-0.5">${userStr}</p>
+        </div>
+        <span class="text-[9px] text-slate-400 shrink-0">${formatDateTime(a.created_at)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+(function() {
+  window.vendorSubFilter = window.vendorSubFilter || 'all';
+  window.customerSubFilter = window.customerSubFilter || 'all';
+
+  function updateSubFilterBtnStyles(prefix, activeMode) {
+    ['all', 'active', 'trial', 'pending', 'expired'].forEach(k => {
+      const btn = document.getElementById(prefix + k.charAt(0).toUpperCase() + k.slice(1));
+      if (!btn) return;
+      btn.className = (k === activeMode)
+        ? 'px-2.5 py-1 rounded-full bg-indigo-600 text-white'
+        : 'px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600';
+    });
+  }
+
+  window.setVendorSubFilter = function(mode) {
+    window.vendorSubFilter = mode;
+    updateSubFilterBtnStyles('vSubFilter', mode);
+    if (typeof renderAdminVendors === 'function') renderAdminVendors();
+  };
+
+  window.setCustomerSubFilter = function(mode) {
+    window.customerSubFilter = mode;
+    updateSubFilterBtnStyles('cSubFilter', mode);
+    if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+  };
+
+  if (typeof renderAdminVendors === 'function') {
+    const _origVendors = renderAdminVendors;
+    window.renderAdminVendors = function() {
+      const origAll = allVendors;
+      if (window.vendorSubFilter && window.vendorSubFilter !== 'all') {
+        allVendors = origAll.filter(v =>
+          String(v.subscription_status || 'Active').trim().toLowerCase() === window.vendorSubFilter
+        );
+      }
+      try {
+        return _origVendors.apply(this, arguments);
+      } finally {
+        allVendors = origAll;
+      }
+    };
+  }
+
+  if (typeof renderAdminCustomers === 'function') {
+    const _origCustomers = renderAdminCustomers;
+    window.renderAdminCustomers = function() {
+      const origAll = allCustomers;
+      if (window.customerSubFilter && window.customerSubFilter !== 'all') {
+        allCustomers = origAll.filter(c =>
+          String(c.subscription_status || 'Active').trim().toLowerCase() === window.customerSubFilter
+        );
+      }
+      try {
+        return _origCustomers.apply(this, arguments);
+      } finally {
+        allCustomers = origAll;
+      }
+    };
+  }
+})();
+
+// future 4&2 dormat& milk log functions
+(function() {
+  let _dormantRole = 'all';
+  window._adminMilkLogs = window._adminMilkLogs || [];
+
+  window.setDormantRoleFilter = function(role) {
+    _dormantRole = role;
+    ['all', 'vendor', 'customer'].forEach(function(r) {
+      const btn = document.getElementById('dormRole' + r.charAt(0).toUpperCase() + r.slice(1));
+      if (!btn) return;
+      btn.className = (r === role)
+        ? 'px-2 py-0.5 rounded-full bg-amber-700 text-white'
+        : 'px-2 py-0.5 rounded-full bg-white border border-amber-200 text-amber-900';
+    });
+    window.renderDormantUsersAdmin();
+  };
+
+  window.renderDormantUsersAdmin = function() {
+    const box = document.getElementById('adminDormantUsersList');
+    const daysEl = document.getElementById('dormantDaysSelect');
+    const days = daysEl ? parseInt(daysEl.value || '7', 10) : 7;
+    if (!box) return;
+
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    const vList = (typeof allVendors !== 'undefined' && Array.isArray(allVendors) ? allVendors : []).map(function(v) {
+      return { roleKey: 'vendor', role: '🚚 Vendor', name: v.name || 'Vendor', phone: v.phone || '', lastLogin: v.last_login_at };
+    });
+    const cList = (typeof allCustomers !== 'undefined' && Array.isArray(allCustomers) ? allCustomers : []).map(function(c) {
+      return { roleKey: 'customer', role: '👤 Customer', name: c.name || 'Customer', phone: c.phone || '', lastLogin: c.last_login_at };
+    });
+
+    const combined = vList.concat(cList).filter(function(u) {
+      if (_dormantRole !== 'all' && u.roleKey !== _dormantRole) return false;
+      if (!u.lastLogin) return true;
+      const t = new Date(u.lastLogin).getTime();
+      return !isNaN(t) && t < cutoff;
+    });
+
+    if (combined.length === 0) {
+      box.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">' + days + '+ రోజులుగా లాగిన్ కాని యూజర్లు ఎవరూ లేరు.</p>';
+      return;
+    }
+
+    box.innerHTML = combined.slice(0, 40).map(function(u) {
+      const dtStr = u.lastLogin ? new Date(u.lastLogin).toLocaleDateString('en-IN') : 'Never';
+      return '<div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0 gap-2">' +
+        '<div class="min-w-0"><span class="font-bold text-slate-800">' + u.role + ': ' + u.name + '</span>' +
+        '<span class="text-[10px] text-slate-500 ml-1">• 📞 ' + u.phone + '</span></div>' +
+        '<span class="text-[9px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-bold shrink-0">' + dtStr + '</span></div>';
+    }).join('');
+  };
+
+  window.loadAdminMilkLogs = async function() {
+    if (typeof db === 'undefined' || !db) return;
+    try {
+      const res = await db
+        .from('customer_milk_logs')
+        .select('*')
+        .order('log_date', { ascending: false })
+        .limit(120);
+      if (res && !res.error) {
+        window._adminMilkLogs = res.data || [];
+        window.renderAdminMilkLogs();
+      }
+    } catch (e) {}
+  };
+
+  window.renderAdminMilkLogs = function() {
+    const box = document.getElementById('adminMilkLogsList');
+    if (!box) return;
+
+    const logsArr = Array.isArray(window._adminMilkLogs) ? window._adminMilkLogs : [];
+    const custMap = new Map((typeof allCustomers !== 'undefined' && Array.isArray(allCustomers) ? allCustomers : []).map(function(c) { return [String(c.id), c]; }));
+    const vendMap = new Map((typeof allVendors !== 'undefined' && Array.isArray(allVendors) ? allVendors : []).map(function(v) { return [String(v.phone), v]; }));
+
+    const searchEl = document.getElementById('adminMilkLogSearch');
+    const filterEl = document.getElementById('adminMilkLogStatusFilter');
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    const statusFilter = filterEl ? filterEl.value : 'all';
+
+    const rows = logsArr.map(function(r) {
+      const cust = custMap.get(String(r.user_id)) || {};
+      const vPhone = r.vendor_phone || cust.vendor_phone || '';
+      const vend = vendMap.get(String(vPhone)) || {};
+      return {
+        raw: r,
+        custName: cust.name || 'Customer',
+        custPhone: cust.phone || r.customer_phone || r.user_id || '-',
+        vendName: vend.name || 'Vendor',
+        vendPhone: vPhone || '-'
+      };
+    }).filter(function(item) {
+      const r = item.raw;
+      const st = String(r.status || '').toLowerCase();
+      const okStatus = statusFilter === 'all' ? true : (statusFilter === 'skip' ? st.includes('skip') : !st.includes('skip'));
+      const okSearch = !q ||
+        item.custName.toLowerCase().includes(q) ||
+        String(item.custPhone).toLowerCase().includes(q) ||
+        item.vendName.toLowerCase().includes(q) ||
+        String(item.vendPhone).toLowerCase().includes(q) ||
+        String(r.log_date || '').toLowerCase().includes(q);
+      return okStatus && okSearch;
+    });
+
+    if (rows.length === 0) {
+      box.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">లాగ్స్ ఏవీ కనిపించలేదు.</p>';
+      return;
+    }
+
+    box.innerHTML = rows.slice(0, 40).map(function(item) {
+      const r = item.raw;
+      const isSkip = String(r.status || '').toLowerCase().includes('skip');
+      const litersVal = (r.quantity !== undefined && r.quantity !== null) ? r.quantity : r.liters;
+      const badgeCls = isSkip ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
+      return '<div class="py-1.5 border-b border-slate-100 last:border-0 flex items-start justify-between gap-2">' +
+        '<div class="min-w-0 space-y-0.5">' +
+        '<div class="text-[11px] font-extrabold text-slate-800">👤 ' + item.custName +
+        ' <span class="text-[10px] font-semibold text-slate-500">(' + item.custPhone + ')</span>' +
+        (litersVal ? ' <span class="text-[10px] font-bold text-emerald-700 ml-1">• ' + litersVal + 'L</span>' : '') +
+        '</div>' +
+        '<div class="text-[10px] text-teal-800 font-semibold">🚚 పోసినవారు: <strong>' + item.vendName + '</strong> (' + item.vendPhone + ') • 📅 ' + (r.log_date || '-') + '</div>' +
+        '</div>' +
+        '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ' + badgeCls + '">' + (r.status || 'Delivered') + '</span>' +
+        '</div>';
+    }).join('');
+  };
+
+  if (typeof window.renderAllAdminViews === 'function') {
+    const _origRenderAll = window.renderAllAdminViews;
+    window.renderAllAdminViews = function() {
+      const res = _origRenderAll.apply(this, arguments);
+      window.renderDormantUsersAdmin();
+      window.renderAdminMilkLogs();
+      return res;
+    };
+  }
+
+  setTimeout(function() {
+    window.renderDormantUsersAdmin();
+    window.loadAdminMilkLogs();
+  }, 600);
+})();
+
+(function() {
+  // 1. VENDOR BILLING & DUE SNAPSHOT (vendor_billing_ledger)
+  window.loadAdminBillingSnapshot = async function() {
+    const box = document.getElementById('adminBillingSnapshotList');
+    if (!box || typeof db === 'undefined' || !db) return;
+
+    box.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">లోడ్ అవుతోంది...</p>';
+    try {
+      const res = await db
+        .from('vendor_billing_ledger')
+        .select('vendor_phone, month_key, prev_due, paid_amount, payment_mode')
+        .limit(500);
+
+      if (res.error) {
+        box.innerHTML = '<p class="text-[11px] text-rose-600 text-center py-2">Error: ' + res.error.message + '</p>';
+        return;
+      }
+
+      const rows = res.data || [];
+      if (rows.length === 0) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">బిల్లింగ్ లెడ్జర్ డేటా ఇంకా నమోదు కాలేదు.</p>';
+        return;
+      }
+
+      const vendMap = new Map(
+        (typeof allVendors !== 'undefined' && Array.isArray(allVendors) ? allVendors : [])
+          .map(function(v) { return [String(v.phone), v.name || 'Vendor']; })
+      );
+
+      const summaryByVendor = {};
+      rows.forEach(function(r) {
+        const vp = String(r.vendor_phone || 'Unknown');
+        if (!summaryByVendor[vp]) {
+          summaryByVendor[vp] = {
+            phone: vp,
+            name: vendMap.get(vp) || 'Vendor',
+            paidTotal: 0,
+            prevDueTotal: 0,
+            cashTotal: 0,
+            upiTotal: 0,
+            entries: 0
+          };
+        }
+        const paid = parseFloat(r.paid_amount) || 0;
+        const due = parseFloat(r.prev_due) || 0;
+        summaryByVendor[vp].paidTotal += paid;
+        summaryByVendor[vp].prevDueTotal += due;
+        if (String(r.payment_mode || '').toUpperCase() === 'UPI') {
+          summaryByVendor[vp].upiTotal += paid;
+        } else {
+          summaryByVendor[vp].cashTotal += paid;
+        }
+        summaryByVendor[vp].entries += 1;
+      });
+
+      const list = Object.values(summaryByVendor);
+      box.innerHTML = list.map(function(s) {
+        return '<div class="py-2 border-b border-slate-100 last:border-0 space-y-1">' +
+          '<div class="flex items-center justify-between">' +
+          '<span class="font-extrabold text-slate-800">🚚 ' + s.name + ' <span class="text-[10px] font-semibold text-slate-500">(' + s.phone + ')</span></span>' +
+          '<span class="text-[10px] font-bold text-slate-500">' + s.entries + ' ఎంట్రీలు</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 flex-wrap text-[10px] font-bold">' +
+          '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">✅ కలెక్షన్: ₹' + s.paidTotal.toLocaleString('en-IN') + '</span>' +
+          '<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700">UPI: ₹' + s.upiTotal.toLocaleString('en-IN') + ' | Cash: ₹' + s.cashTotal.toLocaleString('en-IN') + '</span>' +
+          '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800">📌 పాత బాకీ: ₹' + s.prevDueTotal.toLocaleString('en-IN') + '</span>' +
+          '</div>' +
+          '</div>';
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<p class="text-[11px] text-rose-600 text-center py-2">డేటా లోడ్ కాలేదు.</p>';
+    }
+  };
+
+   // 2. BULK HOLD / UNBLOCK FOR CURRENTLY FILTERED USERS
+  function getFilteredVendorsForBulk() {
+    const q = (document.getElementById('adminVendorSearch')?.value || '').toLowerCase();
+    const holdF = typeof vendorHoldFilter !== 'undefined' ? vendorHoldFilter : 'all';
+    const subF = typeof window.vendorSubFilter !== 'undefined' ? window.vendorSubFilter : 'all';
+
+    return (typeof allVendors !== 'undefined' && Array.isArray(allVendors) ? allVendors : []).filter(function(v) {
+      const mSearch = (v.name || '').toLowerCase().includes(q) || (v.phone || '').includes(q);
+      const mHold = holdF === 'all' ? true : (holdF === 'hold' ? !!v.is_blocked : !v.is_blocked);
+      const mSub = subF === 'all' ? true : (String(v.subscription_status || 'Active').trim().toLowerCase() === subF);
+      return mSearch && mHold && mSub;
+    });
+  }
+
+  function getFilteredCustomersForBulk() {
+    const q = (document.getElementById('adminCustomerSearch')?.value || '').toLowerCase();
+    const holdF = typeof customerHoldFilter !== 'undefined' ? customerHoldFilter : 'all';
+    const subF = typeof window.customerSubFilter !== 'undefined' ? window.customerSubFilter : 'all';
+
+    return (typeof allCustomers !== 'undefined' && Array.isArray(allCustomers) ? allCustomers : []).filter(function(c) {
+      const mSearch = (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q) || (c.vendor_phone || '').includes(q);
+      const mHold = holdF === 'all' ? true : (holdF === 'hold' ? !!c.is_blocked : !c.is_blocked);
+      const mSub = subF === 'all' ? true : (String(c.subscription_status || 'Active').trim().toLowerCase() === subF);
+      return mSearch && mHold && mSub;
+    });
+  }
+
+  async function showAdminPopupAlert(msg) {
+    if (typeof window.mcAdminAlert === 'function') {
+      await window.mcAdminAlert(msg);
+    } else {
+      alert(msg);
+    }
+  }
+
+  async function showAdminPopupPrompt(msg, defaultVal) {
+    if (typeof window.mcAdminPrompt === 'function') {
+      return await window.mcAdminPrompt(msg, defaultVal || '');
+    }
+    return prompt(msg, defaultVal || '');
+  }
+
+  async function showAdminPopupConfirm(msg) {
+    if (typeof window.mcAdminConfirm === 'function') {
+      return await window.mcAdminConfirm(msg);
+    }
+    return confirm(msg);
+  }
+
+  window.bulkHoldFilteredUsers = async function(targetType, makeBlocked) {
+    if (typeof db === 'undefined' || !db) return;
+    const targets = targetType === 'vendors' ? getFilteredVendorsForBulk() : getFilteredCustomersForBulk();
+    if (targets.length === 0) {
+      await showAdminPopupAlert('ప్రస్తుత ఫిల్టర్‌లో యూజర్లు ఎవరూ లేరు.');
+      return;
+    }
+
+    const label = targetType === 'vendors' ? 'వెండర్లను' : 'కస్టమర్లను';
+    if (makeBlocked) {
+      const reason = await showAdminPopupPrompt(
+        'ఫిల్టర్ చేసిన ' + targets.length + ' ' + label + ' ఒకేసారి Hold చేయడానికి కారణం రాయండి:',
+        'సబ్‌స్క్రిప్షన్ / అడ్మిన్ రివ్యూ'
+      );
+      if (reason === null) return;
+      const cleanReason = reason.trim() || 'Admin Bulk Hold';
+
+      if (targetType === 'vendors') {
+        const phones = targets.map(function(v) { return v.phone; }).filter(Boolean);
+        const res = await db.from('vendors').update({ is_blocked: true, block_reason: cleanReason }).in('phone', phones);
+        if (res.error) {
+          await showAdminPopupAlert('Error: ' + res.error.message);
+          return;
+        }
+      } else {
+        const ids = targets.map(function(c) { return c.id; }).filter(Boolean);
+        const res = await db.from('customer_users').update({ is_blocked: true, block_reason: cleanReason }).in('id', ids);
+        if (res.error) {
+          await showAdminPopupAlert('Error: ' + res.error.message);
+          return;
+        }
+      }
+      if (typeof showToast === 'function') showToast(targets.length + ' ' + label + ' Bulk Hold చేయబడ్డారు!');
+    } else {
+      const ok = await showAdminPopupConfirm(
+        'ఫిల్టర్ చేసిన ' + targets.length + ' ' + label + ' ఒకేసారి Unblock (Active) చేయాలా?'
+      );
+      if (!ok) return;
+
+      if (targetType === 'vendors') {
+        const phones = targets.map(function(v) { return v.phone; }).filter(Boolean);
+        const res = await db.from('vendors').update({ is_blocked: false, block_reason: '' }).in('phone', phones);
+        if (res.error) {
+          await showAdminPopupAlert('Error: ' + res.error.message);
+          return;
+        }
+      } else {
+        const ids = targets.map(function(c) { return c.id; }).filter(Boolean);
+        const res = await db.from('customer_users').update({ is_blocked: false, block_reason: '' }).in('id', ids);
+        if (res.error) {
+          await showAdminPopupAlert('Error: ' + res.error.message);
+          return;
+        }
+      }
+      if (typeof showToast === 'function') showToast(targets.length + ' ' + label + ' తిరిగి Active అయ్యారు!');
+    }
+
+    if (typeof refreshAdminData === 'function') refreshAdminData(false);
+  };
+
+  setTimeout(function() {
+    if (typeof window.loadAdminBillingSnapshot === 'function') {
+      window.loadAdminBillingSnapshot();
+    }
+  }, 700);
+})();
+
+ // ONE TAP COPY AND CALL / WATSAPP 
+window.copyAdminValue = function(val, label) {
+  if (!val) return;
+  const text = String(val).trim();
+  if (!text) return;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      if (typeof showToast === 'function') showToast((label || 'వివరాలు') + ' కాపీ అయ్యాయి!');
+    }).catch(function() {
+      fallbackAdminCopy(text, label);
+    });
+  } else {
+    fallbackAdminCopy(text, label);
+  }
+};
+
+function fallbackAdminCopy(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  if (typeof showToast === 'function') showToast((label || 'వివరాలు') + ' కాపీ అయ్యాయి!');
+}
+
+window.getAdminContactActionsHtml = function(phone, prefillText) {
+  const clean = String(phone || '').replace(/\D/g, '');
+  if (!clean) return '';
+  const num10 = clean.length === 10 ? clean : clean.slice(-10);
+  const safeMsg = String(prefillText || 'నమస్కారం, MilkCount Support నుండి మాట్లాడుతున్నాము.').replace(/'/g, '');
+  const waMsg = encodeURIComponent(safeMsg);
+
+  return '<div class="inline-flex items-center gap-1 whitespace-nowrap">' +
+    '<button type="button" onclick="copyAdminValue(\'' + num10 + '\', \'ఫోన్ నంబర్\')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9px] font-bold shrink-0">📋 కాపీ</button>' +
+    '<a href="tel:+91' + num10 + '" class="px-1.5 py-0.5 rounded bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[9px] font-extrabold shrink-0">📞 కాల్</a>' +
+    '<a href="https://wa.me/91' + num10 + '?text=' + waMsg + '" target="_blank" rel="noopener" class="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[9px] font-extrabold shrink-0">💬 WhatsApp</a>' +
+    '</div>';
+};
+
+//ADMIN ALLERTS FUNCTION 
+window.mcAdminPrompt = function(message, defaultValue) {
+  return new Promise(function(resolve) {
+    const modal = document.getElementById('mcAdminDialogModal');
+    const msgEl = document.getElementById('mcAdminDialogMessage');
+    const inputEl = document.getElementById('mcAdminDialogInput');
+    const okBtn = document.getElementById('mcAdminDialogOkBtn');
+    const cancelBtn = document.getElementById('mcAdminDialogCancelBtn');
+
+    if (!modal || !msgEl || !inputEl || !okBtn || !cancelBtn) {
+      resolve(window.prompt(message, defaultValue || ''));
+      return;
+    }
+
+    msgEl.innerText = message || '';
+    inputEl.classList.remove('hidden-force');
+    cancelBtn.classList.remove('hidden-force');
+    inputEl.value = defaultValue || '';
+    modal.classList.remove('hidden-force');
+    setTimeout(function() { inputEl.focus(); inputEl.select(); }, 30);
+
+    function cleanup() {
+      modal.classList.add('hidden-force');
+      inputEl.classList.add('hidden-force');
+      cancelBtn.classList.remove('hidden-force');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      inputEl.removeEventListener('keydown', onKey);
+    }
+
+    function onOk() {
+      const val = inputEl.value;
+      cleanup();
+      resolve(val);
+    }
+
+    function onCancel() {
+      cleanup();
+      resolve(null);
+    }
+
+    function onKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onOk();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onCancel();
+      }
+    }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    inputEl.addEventListener('keydown', onKey);
+  });
+};
+
+window.mcAdminConfirm = function(message) {
+  return new Promise(function(resolve) {
+    const modal = document.getElementById('mcAdminDialogModal');
+    const msgEl = document.getElementById('mcAdminDialogMessage');
+    const inputEl = document.getElementById('mcAdminDialogInput');
+    const okBtn = document.getElementById('mcAdminDialogOkBtn');
+    const cancelBtn = document.getElementById('mcAdminDialogCancelBtn');
+
+    if (!modal || !msgEl || !inputEl || !okBtn || !cancelBtn) {
+      resolve(window.confirm(message));
+      return;
+    }
+
+    msgEl.innerText = message || '';
+    inputEl.classList.add('hidden-force');
+    cancelBtn.classList.remove('hidden-force');
+    modal.classList.remove('hidden-force');
+
+    function cleanup() {
+      modal.classList.add('hidden-force');
+      cancelBtn.classList.remove('hidden-force');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+    }
+
+    function onOk() {
+      cleanup();
+      resolve(true);
+    }
+
+    function onCancel() {
+      cleanup();
+      resolve(false);
+    }
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+  });
+};
+
+window.mcAdminAlert = function(message) {
+  return new Promise(function(resolve) {
+    const modal = document.getElementById('mcAdminDialogModal');
+    const msgEl = document.getElementById('mcAdminDialogMessage');
+    const inputEl = document.getElementById('mcAdminDialogInput');
+    const okBtn = document.getElementById('mcAdminDialogOkBtn');
+    const cancelBtn = document.getElementById('mcAdminDialogCancelBtn');
+
+    if (!modal || !msgEl || !inputEl || !okBtn || !cancelBtn) {
+      window.alert(message);
+      resolve();
+      return;
+    }
+
+    msgEl.innerText = message || '';
+    inputEl.classList.add('hidden-force');
+    cancelBtn.classList.add('hidden-force');
+    modal.classList.remove('hidden-force');
+
+    function onOk() {
+      modal.classList.add('hidden-force');
+      cancelBtn.classList.remove('hidden-force');
+      okBtn.removeEventListener('click', onOk);
+      resolve();
+    }
+
+    okBtn.addEventListener('click', onOk);
+  });
+};
+
+// PAYMENTS CONFIRMATION FUNCTION 
+async function mcSubPopupAlert(msg) {
+  if (typeof window.mcAdminAlert === 'function') {
+    await window.mcAdminAlert(msg);
+  } else {
+    alert(msg);
+  }
+}
+
+async function mcSubPopupConfirm(msg) {
+  if (typeof window.mcAdminConfirm === 'function') {
+    return await window.mcAdminConfirm(msg);
+  }
+  return confirm(msg);
+}
+
+// A.Vendor UTR Verification & 1-Click Approve (Active + Unblock)
+async function approveVendorSubscriptionUtr(phone, utrCode, currentNote) {
+  const ok = await mcSubPopupConfirm(
+    `వెండర్ (${phone}) పేమెంట్ UTR: ${utrCode || 'N/A'}\nపేమెంట్ మీ UPI లో వచ్చిందని నిర్ధారించి Subscription ను ACTIVE చేయాలా?`
+  );
+  if (!ok) return;
+
+  const { error } = await db
+    .from('vendors')
+    .update({
+      subscription_status: 'Active',
+      subscription_note: currentNote || ('UTR Verified: ' + (utrCode || '')),
+      is_blocked: false,
+      block_reason: ''
+    })
+    .eq('phone', phone);
+
+  if (error) {
+    await mcSubPopupAlert('Error: ' + error.message);
+    return;
+  }
+  if (typeof showToast === 'function') showToast(`వెండర్ (${phone}) Subscription ACTIVE అయ్యింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+// B.Customer UTR Verification & 1-Click Approve (Active + Unblock)
+async function approveCustomerSubscriptionUtr(custId, custLabel, utrCode, currentNote) {
+  const ok = await mcSubPopupConfirm(
+    `${custLabel} పేమెంట్ UTR: ${utrCode || 'N/A'}\nపేమెంట్ మీ UPI లో వచ్చిందని నిర్ధారించి Subscription ను ACTIVE చేయాలా?`
+  );
+  if (!ok) return;
+
+  const { error } = await db
+    .from('customer_users')
+    .update({
+      subscription_status: 'Active',
+      subscription_note: currentNote || ('UTR Verified: ' + (utrCode || '')),
+      is_blocked: false,
+      block_reason: ''
+    })
+    .eq('id', custId);
+
+  if (error) {
+    await mcSubPopupAlert('Error: ' + error.message);
+    return;
+  }
+  if (typeof showToast === 'function') showToast(`${custLabel} Subscription ACTIVE అయ్యింది!`);
+  if (typeof refreshAdminData === 'function') refreshAdminData(false);
+}
+
+</script>
+</body>
+</html>
