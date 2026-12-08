@@ -600,6 +600,116 @@ tailwind.config = {
   </div>
 </div>
 
+<!-- CUSTOMER-WISE PAUSE APP MODAL -->
+<div id="custFeaturePauseModal" class="hidden-force fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-xs rounded-2xl p-4 shadow-2xl border border-slate-200 space-y-3">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-800">⏸️ Pause App Features</h3>
+        <p id="cfpModalCustName" class="text-[11px] font-bold text-indigo-700">Customer</p>
+      </div>
+      <button type="button" onclick="closeCustFeaturePauseModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-black text-xs">✕</button>
+    </div>
+
+    <div class="space-y-2 text-xs">
+      <!-- Calendar -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">📅 క్యాలెండర్ (Calendar)</span>
+        <button type="button" id="cfpBtnCalendar" onclick="toggleSingleCustFeature('calendar')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Bill -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">🧾 బిల్లు (Bill)</span>
+        <button type="button" id="cfpBtnBill" onclick="toggleSingleCustFeature('bill')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Analytics -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">📊 అనలిటిక్స్ (Analytics)</span>
+        <button type="button" id="cfpBtnAnalytics" onclick="toggleSingleCustFeature('analytics')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Share App -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">🔗 Share App</span>
+        <button type="button" id="cfpBtnShare" onclick="toggleSingleCustFeature('share')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+    </div>
+
+    <button type="button" onclick="closeCustFeaturePauseModal()" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
+      సరే (Done)
+    </button>
+  </div>
+</div>
+
+<!-- VENDOR-WISE PAUSE APP MODAL -->
+<div id="vendorFeaturePauseModal" class="hidden-force fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-xs rounded-2xl p-4 shadow-2xl border border-slate-200 space-y-3">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+      <div>
+        <h3 class="text-sm font-extrabold text-slate-800">⏸️ Vendor App Features Lock</h3>
+        <p id="vfpModalVendorName" class="text-[11px] font-bold text-teal-700">Vendor</p>
+      </div>
+      <button type="button" onclick="closeVendorFeaturePauseModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-black text-xs">✕</button>
+    </div>
+
+    <div class="space-y-2 text-xs">
+      <!-- Billing -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">🧾 బిల్లులు (Billing)</span>
+        <button type="button" id="vfpBtnBilling" onclick="toggleSingleVendorFeature('billing')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Customers -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">👥 కస్టమర్లు (Customers)</span>
+        <button type="button" id="vfpBtnCustomers" onclick="toggleSingleVendorFeature('customers')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Summary / Analytics -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">📊 సారాంశం (Summary)</span>
+        <button type="button" id="vfpBtnSummary" onclick="toggleSingleVendorFeature('summary')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+
+      <!-- Share App -->
+      <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80">
+        <span class="font-bold text-slate-700">🔗 Share App</span>
+        <button type="button" id="vfpBtnShare" onclick="toggleSingleVendorFeature('share')"
+          class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold">
+          🔓 Unlocked
+        </button>
+      </div>
+    </div>
+
+    <button type="button" onclick="closeVendorFeaturePauseModal()" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">
+      సరే (Done)
+    </button>
+  </div>
+</div>
+
 <script>
 const SUPABASE_URL = 'https://cbemchufrgcvzkbyvfrx.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiZW1jaHVmcmdjdnprYnl2ZnJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMDQzMTEsImV4cCI6MjEwOTg4MDMxMX0.UZOiRzdcIbjS0lWHosZNb9YkKVJ9FNDehNL1Q-JTEqI';
@@ -1180,6 +1290,12 @@ function renderAdminVendors() {
               🔑 PIN కాపీ
             </button>
             
+            <!-- వెండర్ కార్డులోని 🔑 PIN కాపీ బటన్ కింద ఈ బటన్ వేయండి -->
+<button type="button" onclick="openVendorFeaturePauseModal('${v.phone}')"
+  class="text-[9px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap">
+  ⏸️ Pause App
+</button>
+
               ${v.payment_utr ? `
     <span class="text-[9px] font-extrabold text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg block mt-1">
       🧾 UTR: ${v.payment_utr}
@@ -1371,6 +1487,12 @@ function renderAdminCustomers() {
                   🔑 PIN కాపీ
                 </button>
                 
+<!-- 🔑 PIN కాపీ బటన్ కింద ఈ Pause App బటన్ వేయండి -->
+<button type="button" onclick="openCustomerFeaturePauseModal('${c.id}')"
+  class="text-[9px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap">
+  ⏸️ Pause App
+</button>
+                
                  ${c.payment_utr ? `
     <span class="text-[9px] font-extrabold text-amber-900 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-lg block mt-1">
       🧾 UTR: ${c.payment_utr}
@@ -1392,7 +1514,7 @@ function renderAdminCustomers() {
     📋 Sub నోట్
   </button>
   <button type="button" onclick="toggleHoldCustomerAdmin('${c.id}', '${safeLabel}', ${isHold})" class="text-[10px] font-extrabold px-3 py-1.5 rounded-xl ${isHold ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}">
-    ${isHold ? 'Unblock (Active చేయి)' : 'Hold / ఆపు'}
+    ${isHold ? 'Unblock' : 'Hold / ఆపు'}
   </button>
 </div>
 
@@ -2292,6 +2414,128 @@ if (typeof window.renderAllAdminViews === 'function' && !window.renderAllAdminVi
 }
 
 loadAdminCustTabsConfig();
+
+// ADMIN: CUSTOMER-WISE MANUAL FEATURE LOCK / UNLOCK POPUP
+let _cfpActiveCustId = null;
+let _cfpActiveState = { calendar: false, bill: false, analytics: false, share: false };
+
+function renderCustFeaturePauseModalButtons() {
+  const keys = [
+    { key: 'calendar', btnId: 'cfpBtnCalendar' },
+    { key: 'bill', btnId: 'cfpBtnBill' },
+    { key: 'analytics', btnId: 'cfpBtnAnalytics' },
+    { key: 'share', btnId: 'cfpBtnShare' }
+  ];
+  keys.forEach(item => {
+    const btn = document.getElementById(item.btnId);
+    if (!btn) return;
+    const isLocked = Boolean(_cfpActiveState[item.key]);
+    btn.innerText = isLocked ? '🔒 Locked' : '🔓 Unlocked';
+    btn.className = isLocked
+      ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold active:scale-95'
+      : 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold active:scale-95';
+  });
+}
+
+function openCustomerFeaturePauseModal(custId) {
+  const cust = (typeof allCustomers !== 'undefined' ? allCustomers : []).find(x => String(x.id) === String(custId));
+  if (!cust) return;
+  _cfpActiveCustId = cust.id;
+  _cfpActiveState = Object.assign(
+    { calendar: false, bill: false, analytics: false, share: false },
+    cust.paused_features || {}
+  );
+  document.getElementById('cfpModalCustName').innerText = `${cust.name || 'Customer'} (${cust.phone || ''})`;
+  renderCustFeaturePauseModalButtons();
+  document.getElementById('custFeaturePauseModal').classList.remove('hidden-force');
+}
+
+function closeCustFeaturePauseModal() {
+  document.getElementById('custFeaturePauseModal').classList.add('hidden-force');
+  _cfpActiveCustId = null;
+}
+
+async function toggleSingleCustFeature(featureKey) {
+  if (!_cfpActiveCustId) return;
+  _cfpActiveState[featureKey] = !Boolean(_cfpActiveState[featureKey]);
+  renderCustFeaturePauseModalButtons();
+
+  const { error } = await db
+    .from('customer_users')
+    .update({ paused_features: _cfpActiveState })
+    .eq('id', _cfpActiveCustId);
+
+  if (error) return alert('Error: ' + error.message);
+
+  // లోకల్ allCustomers లో కూడా అప్‌డేట్
+  const cust = (typeof allCustomers !== 'undefined' ? allCustomers : []).find(x => String(x.id) === String(_cfpActiveCustId));
+  if (cust) cust.paused_features = Object.assign({}, _cfpActiveState);
+
+  if (typeof showToast === 'function') {
+    showToast(_cfpActiveState[featureKey] ? '🔒 Feature Locked!' : '🔓 Feature Unlocked!');
+  }
+}
+
+// ADMIN: VENDOR-WISE MANUAL FEATURE LOCK / UNLOCK POPUP
+let _vfpActiveVendorPhone = null;
+let _vfpActiveState = { billing: false, customers: false, summary: false, share: false };
+
+function renderVendorFeaturePauseModalButtons() {
+  const keys = [
+    { key: 'billing', btnId: 'vfpBtnBilling' },
+    { key: 'customers', btnId: 'vfpBtnCustomers' },
+    { key: 'summary', btnId: 'vfpBtnSummary' },
+    { key: 'share', btnId: 'vfpBtnShare' }
+  ];
+  keys.forEach(item => {
+    const btn = document.getElementById(item.btnId);
+    if (!btn) return;
+    const isLocked = Boolean(_vfpActiveState[item.key]);
+    btn.innerText = isLocked ? '🔒 Locked' : '🔓 Unlocked';
+    btn.className = isLocked
+      ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold active:scale-95'
+      : 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold active:scale-95';
+  });
+}
+
+function openVendorFeaturePauseModal(phone) {
+  const vend = (typeof allVendors !== 'undefined' ? allVendors : []).find(x => String(x.phone) === String(phone));
+  if (!vend) return;
+  _vfpActiveVendorPhone = vend.phone;
+  _vfpActiveState = Object.assign(
+    { billing: false, customers: false, summary: false, share: false },
+    vend.paused_features || {}
+  );
+  document.getElementById('vfpModalVendorName').innerText = `${vend.name || 'Vendor'} (${vend.phone || ''})`;
+  renderVendorFeaturePauseModalButtons();
+  document.getElementById('vendorFeaturePauseModal').classList.remove('hidden-force');
+}
+
+function closeVendorFeaturePauseModal() {
+  document.getElementById('vendorFeaturePauseModal').classList.add('hidden-force');
+  _vfpActiveVendorPhone = null;
+}
+
+async function toggleSingleVendorFeature(featureKey) {
+  if (!_vfpActiveVendorPhone) return;
+  _vfpActiveState[featureKey] = !Boolean(_vfpActiveState[featureKey]);
+  renderVendorFeaturePauseModalButtons();
+
+  const { error } = await db
+    .from('vendors')
+    .update({ paused_features: _vfpActiveState })
+    .eq('phone', _vfpActiveVendorPhone);
+
+  if (error) return alert('Error: ' + error.message);
+
+  // లోకల్ allVendors లో కూడా అప్‌డేట్
+  const vend = (typeof allVendors !== 'undefined' ? allVendors : []).find(x => String(x.phone) === String(_vfpActiveVendorPhone));
+  if (vend) vend.paused_features = Object.assign({}, _vfpActiveState);
+
+  if (typeof showToast === 'function') {
+    showToast(_vfpActiveState[featureKey] ? '🔒 Vendor Feature Locked!' : '🔓 Vendor Feature Unlocked!');
+  }
+}
 
 </script>
 </body>
