@@ -2212,7 +2212,7 @@ async function approveCustomerSubscriptionUtr(custId, custLabel, utrCode, curren
   if (typeof refreshAdminData === 'function') refreshAdminData(false);
 }
 
-// ADMIN: CUSTOMER & VENDOR TABS PAUSE / RESUME CONTROL
+// ADMIN: CUSTOMER & VENDOR TABS PAUSE / RESUME CONTROL (COMPLETE)
 let adminCustTabsConfig = {
   calendar_paused: false,
   bill_paused: false,
@@ -2241,6 +2241,57 @@ function renderAdminCustTabsPauseButtons() {
       : 'px-3 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-extrabold active:scale-95';
   });
 }
+
+async function loadAdminCustTabsConfig() {
+  try {
+    if (typeof db === 'undefined') return;
+    const { data, error } = await db
+      .from('app_settings')
+      .select('features_config')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (!error && data && data.features_config && typeof data.features_config === 'object') {
+      adminCustTabsConfig = Object.assign(adminCustTabsConfig, data.features_config);
+    }
+    renderAdminCustTabsPauseButtons();
+  } catch (e) {}
+}
+
+async function toggleCustTabPauseAdmin(key) {
+  adminCustTabsConfig[key] = !Boolean(adminCustTabsConfig[key]);
+  renderAdminCustTabsPauseButtons();
+
+  const { error } = await db
+    .from('app_settings')
+    .upsert({
+      id: 1,
+      features_config: adminCustTabsConfig,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+
+  if (error) {
+    alert('Error: ' + error.message);
+    return;
+  }
+
+  if (typeof showToast === 'function') {
+    showToast(adminCustTabsConfig[key] ? '⏸️ ఆ ట్యాబ్ Paused చేయబడింది!' : '▶️ ఆ ట్యాబ్ తిరిగి Resume అయ్యింది!');
+  }
+}
+
+// సింక్ నొక్కినప్పుడల్లా తాజా స్టేటస్ రీఫ్రెష్ అయ్యేలా
+if (typeof window.renderAllAdminViews === 'function' && !window.renderAllAdminViews._tabsPauseSynced) {
+  const _origRenderAdminViews = window.renderAllAdminViews;
+  window.renderAllAdminViews = function() {
+    const res = _origRenderAdminViews.apply(this, arguments);
+    renderAdminCustTabsPauseButtons();
+    return res;
+  };
+  window.renderAllAdminViews._tabsPauseSynced = true;
+}
+
+loadAdminCustTabsConfig();
 
 </script>
 </body>
