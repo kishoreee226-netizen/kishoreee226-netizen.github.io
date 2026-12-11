@@ -1296,7 +1296,7 @@ function renderAdminVendors() {
             <!-- వెండర్ కార్డులోని 🔑 PIN కాపీ బటన్ కింద ఈ బటన్ వేయండి -->
 <button type="button" onclick="openVendorFeaturePauseModal('${v.phone}')"
   class="text-[9px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap">
-  ⏸️ Pause App
+  🔒 Lock App
 </button>
 
               ${v.payment_utr ? `
@@ -1493,7 +1493,7 @@ function renderAdminCustomers() {
 <!-- 🔑 PIN కాపీ బటన్ కింద ఈ Pause App బటన్ వేయండి -->
 <button type="button" onclick="openCustomerFeaturePauseModal('${c.id}')"
   class="text-[9px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap">
-  ⏸️ Pause App
+  🔒 Lock App
 </button>
                 
                  ${c.payment_utr ? `
